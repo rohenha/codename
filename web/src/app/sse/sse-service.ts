@@ -27,6 +27,9 @@ export class SseService implements OnDestroy  {
   }
 
   async partySubscription(partyId: string, callback: (data: { status: string, message: string}) => void) {
+    if (this.subsription) {
+      await this.clearSubscription()
+    }
     const subscription = this.transmit.subscription(`party/${partyId}`)
     await subscription.create()
     this.subsription = subscription

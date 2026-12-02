@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, resource, signal } from '@angular/core';
 import { filter, firstValueFrom } from 'rxjs';
 import { PartyService } from '@/party/party-service';
-import { Party } from '@/party/party.model';
+import { Party, PartySteps } from '@/party/party.model';
 import { Router, RouterLink } from '@angular/router';
 import { ZardSpinnerComponent } from '@/shared/components/spinner';
 import { ZardButtonComponent } from '@/shared/components/button';
@@ -29,7 +29,7 @@ export class PartyDashboard {
 
   partyResource = resource<Party, string>({
     params: () => this.partyId(),
-    loader: async ({ params }) => firstValueFrom(this.partyService.getParty(params)),
+    loader: async ({ params }) => firstValueFrom(this.partyService.getParty(params, PartySteps.DRAFT)),
   });
 
   isUserAdmin = computed(() => {
@@ -58,7 +58,6 @@ export class PartyDashboard {
       )
       .subscribe(async (err) => {
         await this.sseService.clearSubscription()
-        // await this.partySubscription?.delete()
         if (err.status === 403) {
           this.sonner.error('Accès interdit');
         }
@@ -73,7 +72,6 @@ export class PartyDashboard {
 
   onBroadcast(data: { status: string, message: string }) {
     const partyId = this.partyId()
-    console.log(data.status)
     switch (data.status) {
       case 'user_added':
         this.partyResource.reload()
@@ -92,9 +90,6 @@ export class PartyDashboard {
   async initParty() {
     const partyId = this.partyId()
     this.partyService.initParty(partyId).subscribe({
-      // next: () => {
-      //   this.router.navigateByUrl(`/party/${partyId}/teams`)
-      // }
     })
   }
 }

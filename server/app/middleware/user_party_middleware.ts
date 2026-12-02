@@ -10,6 +10,8 @@ export default class PartyMiddleware {
     const party = ctx.party
     const user = ctx.user
 
+    await party.load('users')
+
     const existsUserInParty = party.users.find((partyUser) => user.id === partyUser.id)
 
     if (!existsUserInParty) {

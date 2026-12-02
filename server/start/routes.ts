@@ -40,21 +40,26 @@ router
 
     router
       .group(() => {
+        // Controllers to create party (for all users auth)
         router.post('', [controllers.Party, 'store'])
         router
           .group(() => {
+            // Controllers to join party (for all users auth and created party)
             router.get('join', [controllers.Party, 'join'])
             router.post('add-user', [controllers.Party, 'addUser'])
             router
               .group(() => {
+                // Controllers to party lifecycle (for users added in party)
                 router.get('', [controllers.Party, 'show'])
-                router
-                  .post('remove-user', [controllers.Party, 'removeUser'])
-                  .use(middleware.adminParty())
-                router
-                  .post('init-party', [controllers.Party, 'initParty'])
-                  .use(middleware.adminParty())
                 router.get('teams', [controllers.Party, 'getTeams'])
+
+                // Controllers to party admin (for admin user party)
+                router
+                  .group(() => {
+                    router.post('remove-user', [controllers.Party, 'removeUser'])
+                    router.post('init-party', [controllers.Party, 'initParty'])
+                  })
+                  .use(middleware.adminParty())
               })
               .use(middleware.userParty())
           })

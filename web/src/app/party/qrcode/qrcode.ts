@@ -21,7 +21,6 @@ export class Qrcode {
         return null;
       }
       const urlToJoin = this.getCopyLink(party);
-      console.log(party, urlToJoin)
       const qrcodeGenerated = await QRCode.toString(urlToJoin);
       return this.sanitize.bypassSecurityTrustHtml(qrcodeGenerated);
     },

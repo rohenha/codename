@@ -11,9 +11,9 @@ export default class PartyMiddleware {
     const user = await ctx.auth.getUserOrFail()
     const party = await Party.query()
       .where('uuid', ctx.params.partyId)
-      .preload('users')
-      .preload('admin')
-      .preload('teams')
+      // .preload('users')
+      // .preload('admin')
+      // .preload('teams')
       .firstOrFail()
 
     ctx.party = party

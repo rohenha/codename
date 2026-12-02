@@ -10,6 +10,12 @@ import {
 import PartyTransformer from '#transformers/party_transformer'
 import encryption from '@adonisjs/core/services/encryption'
 import transmit from '@adonisjs/transmit/services/main'
+import { SseParty } from '#enums/sse'
+import { shuffle } from 'shuffly'
+import { PartySteps } from '#enums/party_steps'
+import Team from '#models/team'
+import TeamTransformer from '#transformers/team_transformer'
+import { type Item } from '@adonisjs/core/transformers'
 
 export default class PartyController {
   async roundGeneration({ response }: HttpContext) {
@@ -39,6 +45,10 @@ export default class PartyController {
   }
 
   async show({ serialize, response, party, user }: HttpContext) {
+    await party.load('teams', (teamQuery) => {
+      teamQuery.preload('users')
+    })
+
     const partyResponse = await serialize({
       party: PartyTransformer.transform(party),
     })
@@ -63,8 +73,9 @@ export default class PartyController {
   }
 
   async join({ serialize, party }: HttpContext) {
+    await party.load('admin')
     return serialize({
-      party: PartyTransformer.transformLight(party),
+      party: new PartyTransformer(party).transformLight(),
     })
   }
 
@@ -96,7 +107,7 @@ export default class PartyController {
     await party.related('users').attach([user.id])
 
     transmit.broadcast(`party/${partyId}`, {
-      status: 'user_added',
+      status: SseParty.USER_ADDED,
       message: `User ${user.username} has been added`,
     })
 
@@ -111,7 +122,7 @@ export default class PartyController {
       await party.related('users').detach([userId])
       await party.load('users')
       transmit.broadcast(`party/${party.uuid}`, {
-        status: 'user_removed',
+        status: SseParty.USER_REMOVED,
         message: `User ${userId} has been removed`,
       })
 
@@ -146,16 +157,66 @@ export default class PartyController {
     }
   }
 
-  async initParty({ response, serialize, request, party }: HttpContext) {
+  async initParty({ response, party }: HttpContext) {
+    const { users, step } = party
+    if (step !== 'draft') {
+      return response.status(500).json({
+        error: {
+          code: 'PARTY_ALREADY_INITIALIZED',
+          message: 'Party already initialized',
+        },
+      })
+    }
+
+    if (users.length < 4) {
+      return response.status(500).json({
+        error: {
+          code: 'NOT_ENOUGH_PLAYER',
+          message: 'You need at least 4 players to start party',
+        },
+      })
+    }
+    const teamRed = await Team.create({
+      name: 'Team Red',
+      partyUuid: party.uuid,
+    })
+    const teamBlue = await Team.create({
+      name: 'Team Blue',
+      partyUuid: party.uuid,
+    })
+
+    party.step = PartySteps.TEAMS
+
+    await party.save()
+
+    const team1 = Math.round(users.length / 2)
+
+    const usersShuffled = shuffle(users)
+    const actions: Promise<void>[] = []
+    usersShuffled.forEach((user, index) => {
+      if (index < team1) {
+        actions.push(teamRed.related('users').attach([user.id]))
+      } else {
+        actions.push(teamBlue.related('users').attach([user.id]))
+      }
+    })
+
+    await Promise.all(actions)
     transmit.broadcast(`party/${party.uuid}/steps`, {
-      status: 'party_ready',
+      status: SseParty.PARTY_READY,
       message: `Party is ready`,
     })
 
-    return null
+    return response.json({
+      status: SseParty.PARTY_READY,
+      message: `Party is ready`,
+    })
   }
 
-  async getTeams({ response, serialize, request, party }: HttpContext) {
-    return null
+  async getTeams({ serialize, party }: HttpContext) {
+    const teams = await Team.query().where('partyUuid', party.uuid).preload('users')
+    return serialize({
+      teams: teams.map((team: Team) => TeamTransformer.transform(team)),
+    })
   }
 }

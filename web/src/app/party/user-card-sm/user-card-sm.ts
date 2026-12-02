@@ -74,7 +74,7 @@ export class UserCardSm {
 
     this.partyService.removeUser(party.uuid, { userId: deleteId}).subscribe({
       next: (partyUpdated) => {
-        const userDeleted = party.users.find((user) => user.id === deleteId)
+        const userDeleted = party.users?.find((user) => user.id === deleteId)
         this.sonner.success(`User ${userDeleted?.username} has been deleted`)
         // this.party.set(partyUpdated)
         this.confirmDeleteEvent.emit(partyUpdated)
@@ -83,7 +83,7 @@ export class UserCardSm {
         })
       },
       error: () => {
-        const userDeleted = party.users.find((user) => user.id === deleteId)
+        const userDeleted = party.users?.find((user) => user.id === deleteId)
         this.sonner.success(`There is an error when deleting ${userDeleted?.username}`)
         delayCancel(() => {
           this.loadingDelete.set(false)
