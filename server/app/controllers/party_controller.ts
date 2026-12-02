@@ -15,7 +15,8 @@ import { shuffle } from 'shuffly'
 import { PartySteps } from '#enums/party_steps'
 import Team from '#models/team'
 import TeamTransformer from '#transformers/team_transformer'
-import { type Item } from '@adonisjs/core/transformers'
+import UserTransformer from '#transformers/user_transformer'
+import type User from '#models/user'
 
 export default class PartyController {
   async roundGeneration({ response }: HttpContext) {
@@ -36,12 +37,29 @@ export default class PartyController {
   async store({ request, auth, serialize }: HttpContext) {
     const { name, themes: themesArray } = await request.validateUsing(createPartyValidator)
     const user = await auth.getUserOrFail()
-    const party = await Party.create({ name, themesList: themesArray, adminId: user.id })
+    const party = await Party.create({ name, themes: themesArray.join(','), adminId: user.id })
     await party.related('users').attach([user.id])
 
     return serialize({
-      party: PartyTransformer.transform(party),
+      party: new PartyTransformer(party).toObject(),
     })
+  }
+
+  async delete({ response, serialize, party }: HttpContext) {
+    try {
+      await party.delete()
+
+      return serialize({
+        message: 'ok',
+      })
+    } catch (e) {
+      return response.status(500).json({
+        error: {
+          code: 'PARTY_ACCESS_DENIED',
+          message: 'You are not allowed to remove user',
+        },
+      })
+    }
   }
 
   async show({ serialize, response, party, user }: HttpContext) {
@@ -50,7 +68,7 @@ export default class PartyController {
     })
 
     const partyResponse = await serialize({
-      party: PartyTransformer.transform(party),
+      party: new PartyTransformer(party).toObject(),
     })
 
     if (party.adminId === user.id) {
@@ -112,12 +130,20 @@ export default class PartyController {
     })
 
     return serialize({
-      party: PartyTransformer.transform(party),
+      party: new PartyTransformer(party).toObject(),
     })
   }
 
   async removeUser({ response, serialize, request, party, user }: HttpContext) {
     const { userId } = await request.validateUsing(removeUserPartyValidator)
+    if (party.adminId !== user.id && user.id !== userId) {
+      return response.status(500).json({
+        error: {
+          code: 'PARTY_ACCESS_DENIED',
+          message: 'You are not allowed to remove user',
+        },
+      })
+    }
     try {
       await party.related('users').detach([userId])
       await party.load('users')
@@ -126,27 +152,11 @@ export default class PartyController {
         message: `User ${userId} has been removed`,
       })
 
-      const partyResponse = await serialize({
-        party: PartyTransformer.transform(party),
-      })
-
-      if (party.adminId === user.id) {
-        const decryptedPassword = (await encryption.decrypt(party.password)) as string
-
-        type SerializablePartyResponse = Awaited<ReturnType<typeof serialize>> & {
-          data: {
-            party: {
-              password?: string
-            }
-          }
-        }
-
-        const adminResponse = partyResponse as SerializablePartyResponse
-        adminResponse.data.party.password = decryptedPassword
-        return response.json(adminResponse)
+      return {
+        users: party.users.map((partyUser: User) =>
+          new UserTransformer(partyUser).transformLight()
+        ),
       }
-
-      return partyResponse
     } catch (e) {
       return response.status(500).json({
         error: {
@@ -154,6 +164,12 @@ export default class PartyController {
           message: 'Error when trying to detach user',
         },
       })
+    }
+  }
+
+  async getPartyUsers({ party }: HttpContext) {
+    return {
+      users: party.users.map((partyUser: User) => new UserTransformer(partyUser).transformLight()),
     }
   }
 

@@ -40,7 +40,7 @@ export class UserCardSm {
     return user.id === party?.adminId
   })
   @Output() deleteEvent = new EventEmitter<number|undefined>()
-  @Output() confirmDeleteEvent = new EventEmitter<Party>()
+  @Output() confirmDeleteEvent = new EventEmitter<User[]>()
   partyService = inject(PartyService)
   protected readonly sonner = inject(ZardSonnerService)
 
@@ -73,11 +73,11 @@ export class UserCardSm {
     }, 100)
 
     this.partyService.removeUser(party.uuid, { userId: deleteId}).subscribe({
-      next: (partyUpdated) => {
+      next: (users: User[]) => {
         const userDeleted = party.users?.find((user) => user.id === deleteId)
         this.sonner.success(`User ${userDeleted?.username} has been deleted`)
         // this.party.set(partyUpdated)
-        this.confirmDeleteEvent.emit(partyUpdated)
+        this.confirmDeleteEvent.emit(users)
         delayCancel(() => {
           this.loadingDelete.set(false)
         })

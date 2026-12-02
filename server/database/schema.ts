@@ -21,7 +21,7 @@ export class PartySchema extends BaseModel {
   @column()
   declare round: number | null
   @column()
-  declare step: string | null
+  declare step: string
   @column()
   declare themes: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

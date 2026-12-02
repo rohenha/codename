@@ -52,12 +52,13 @@ router
                 // Controllers to party lifecycle (for users added in party)
                 router.get('', [controllers.Party, 'show'])
                 router.get('teams', [controllers.Party, 'getTeams'])
-
+                router.get('users', [controllers.Party, 'getPartyUsers'])
                 // Controllers to party admin (for admin user party)
                 router
                   .group(() => {
                     router.post('remove-user', [controllers.Party, 'removeUser'])
                     router.post('init-party', [controllers.Party, 'initParty'])
+                    router.post('delete', [controllers.Party, 'delete'])
                   })
                   .use(middleware.adminParty())
               })

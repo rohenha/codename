@@ -12,6 +12,7 @@ import { SseService } from '@/sse/sse-service';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Qrcode } from '../qrcode/qrcode';
+import { delayLoading } from '@/tools/events';
 
 @Component({
   selector: 'app-party-dashboard',
@@ -26,7 +27,7 @@ export class PartyDashboard {
   router = inject(Router);
   sseService = inject(SseService)
   protected readonly sonner = inject(ZardSonnerService);
-
+  deleteState = signal<'default'| 'confirm' | 'loading'>('default')
   partyResource = resource<Party, string>({
     params: () => this.partyId(),
     loader: async ({ params }) => firstValueFrom(this.partyService.getParty(params, PartySteps.DRAFT)),
@@ -65,9 +66,8 @@ export class PartyDashboard {
       });
   }
 
-  afterDeleteUser(partyUpdated: Party) {
+  afterDeleteUser() {
     this.deleteId.set(undefined)
-    this.partyResource.update(() => partyUpdated);
   }
 
   onBroadcast(data: { status: string, message: string }) {
@@ -90,6 +90,32 @@ export class PartyDashboard {
   async initParty() {
     const partyId = this.partyId()
     this.partyService.initParty(partyId).subscribe({
+    })
+  }
+
+  async deleteParty() {
+    if(this.deleteState() !== 'confirm') {
+      this.sonner.error('You are not allowed to use this method')
+      return
+    }
+    const delayCancel = delayLoading(() => {
+      this.deleteState.set('loading')
+      return () => void 0
+    }, 100)
+    this.partyService.delete(this.partyId()).subscribe({
+      next: () => {
+        this.sonner.success(`Party ${this.partyResource.value()?.name} has been deleted`)
+        delayCancel(() => {
+          this.deleteState.set('default')
+        })
+        this.router.navigateByUrl('/')
+      },
+      error: () => {
+        this.sonner.error('Party has not been deleted. Try again')
+        delayCancel(() => {
+          this.deleteState.set('default')
+        })
+      }
     })
   }
 }

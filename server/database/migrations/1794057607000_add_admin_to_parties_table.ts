@@ -18,7 +18,6 @@ export default class extends BaseSchema {
   async down() {
     this.schema.alterTable(this.tableName, (table) => {
       table.dropForeign(['admin_id'])
-      table.dropUnique(['admin_id'])
       table.dropColumn('admin_id')
     })
   }

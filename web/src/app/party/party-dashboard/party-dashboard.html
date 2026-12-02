@@ -16,7 +16,7 @@
                       [isEditable]="deleteId() !== undefined"
                       [party]="partyResource.value()"
                       (deleteEvent)="deleteId.set($event)"
-                      (confirmDeleteEvent)="afterDeleteUser($event)"
+                      (confirmDeleteEvent)="afterDeleteUser()"
                       />
                   }
               </div>
@@ -33,6 +33,14 @@
             <button z-button zSize="lg" zType="secondary" (click)="initParty()" class="mt-8">Start party</button>
           } @else {
             <p class="mt-8 text-sm text-red-400">You need at least 4 players to start party</p>
+          }
+          @if (deleteState() === 'confirm') {
+            <footer class="flex items-center gap-2 mt-4">
+              <button z-button zType="destructive" (click)="deleteParty()" [zLoading]="deleteState() === 'loading'">Confirm</button>
+              <button class="text-black" z-button zType="outline" (click)="deleteState.set('default')">Cancel</button>
+            </footer>
+          } @else {
+            <button z-button class="mt-4" zType="destructive" (click)="deleteState.set('confirm')">Delete party</button>
           }
         </div>
       } @else {
