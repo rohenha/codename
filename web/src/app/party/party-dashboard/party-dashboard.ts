@@ -1,7 +1,5 @@
-import { Component, computed, inject, input, resource, signal } from '@angular/core';
-import { filter, firstValueFrom } from 'rxjs';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { PartyService } from '@/party/party-service';
-import { Party, PartySteps } from '@/party/party.model';
 import { Router, RouterLink } from '@angular/router';
 import { ZardSpinnerComponent } from '@/shared/components/spinner';
 import { ZardButtonComponent } from '@/shared/components/button';
@@ -9,10 +7,9 @@ import { ZardSonnerService } from '@/shared/components/sonner';
 import { AuthService } from '@/auth/auth-service';
 import { UserCardSm } from '../user-card-sm/user-card-sm';
 import { SseService } from '@/sse/sse-service';
-import { toObservable } from '@angular/core/rxjs-interop';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Qrcode } from '../qrcode/qrcode';
 import { delayLoading } from '@/tools/events';
+import { PartySteps } from '../party.model';
 
 @Component({
   selector: 'app-party-dashboard',
@@ -20,7 +17,7 @@ import { delayLoading } from '@/tools/events';
   templateUrl: './party-dashboard.html',
   styleUrl: './party-dashboard.css',
 })
-export class PartyDashboard {
+export class PartyDashboard implements OnInit {
   partyId = input.required<string>();
   partyService = inject(PartyService);
   authService = inject(AuthService);
@@ -28,63 +25,21 @@ export class PartyDashboard {
   sseService = inject(SseService)
   protected readonly sonner = inject(ZardSonnerService);
   deleteState = signal<'default'| 'confirm' | 'loading'>('default')
-  partyResource = resource<Party, string>({
-    params: () => this.partyId(),
-    loader: async ({ params }) => firstValueFrom(this.partyService.getParty(params, PartySteps.DRAFT)),
-  });
+  deleteId = signal<number | undefined>(undefined);
 
   isUserAdmin = computed(() => {
     const user = this.authService.currentUser();
-    const party = this.partyResource.value();
+    const party = this.partyService.party();
     return Boolean(party && user && user.id === party.adminId);
   });
 
-  loadingDelete = signal(false);
-  deleteId = signal<number | undefined>(undefined);
-
-  constructor() {
-    // --- SUCCÈS : connecter le SSE ---
-    toObservable(this.partyResource.value)
-      .pipe(
-        filter((party): party is Party => !!party), // ignore undefined au départ
-      )
-      .subscribe(async (party) => {
-        await this.sseService.partySubscription(party.uuid, this.onBroadcast.bind(this))
-      });
-
-    // --- ERREUR : toast 403 ---
-    toObservable(this.partyResource.error)
-      .pipe(
-        filter((err): err is HttpErrorResponse => !!err),
-      )
-      .subscribe(async (err) => {
-        await this.sseService.clearSubscription()
-        if (err.status === 403) {
-          this.sonner.error('Accès interdit');
-        }
-        this.router.navigateByUrl('/')
-      });
+  ngOnInit(): void {
+    const partyId = this.partyId()
+    this.partyService.getParty(partyId, PartySteps.DRAFT).subscribe()
   }
 
   afterDeleteUser() {
     this.deleteId.set(undefined)
-  }
-
-  onBroadcast(data: { status: string, message: string }) {
-    const partyId = this.partyId()
-    switch (data.status) {
-      case 'user_added':
-        this.partyResource.reload()
-        break;
-      case 'user_removed':
-        this.partyResource.reload()
-        break;
-      case 'start_party':
-        this.router.navigateByUrl(`/party/${partyId}/teams`)
-        break;
-      default:
-        break;
-    }
   }
 
   async initParty() {
@@ -104,7 +59,7 @@ export class PartyDashboard {
     }, 100)
     this.partyService.delete(this.partyId()).subscribe({
       next: () => {
-        this.sonner.success(`Party ${this.partyResource.value()?.name} has been deleted`)
+        this.sonner.success(`Party ${this.partyService.party()?.name} has been deleted`)
         delayCancel(() => {
           this.deleteState.set('default')
         })

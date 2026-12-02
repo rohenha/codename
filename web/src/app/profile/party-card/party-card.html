@@ -7,5 +7,10 @@
       }
     </ul>
   </div>
-  <a z-button [routerLink]="`party/${party().uuid}`">See party</a>
+  <div>
+    @if (isPartyAdmin()) {
+      <z-badge class="mr-4">Admin</z-badge>
+    }
+    <a z-button [routerLink]="`party/${party().uuid}`">See party</a>
+  </div>
 </article>

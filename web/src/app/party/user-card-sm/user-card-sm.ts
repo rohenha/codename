@@ -76,7 +76,6 @@ export class UserCardSm {
       next: (users: User[]) => {
         const userDeleted = party.users?.find((user) => user.id === deleteId)
         this.sonner.success(`User ${userDeleted?.username} has been deleted`)
-        // this.party.set(partyUpdated)
         this.confirmDeleteEvent.emit(users)
         delayCancel(() => {
           this.loadingDelete.set(false)

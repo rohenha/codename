@@ -34,15 +34,31 @@ export default class PartyController {
     })
   }
 
-  async store({ request, auth, serialize }: HttpContext) {
+  async store({ request, auth, serialize, response }: HttpContext) {
     const { name, themes: themesArray } = await request.validateUsing(createPartyValidator)
     const user = await auth.getUserOrFail()
     const party = await Party.create({ name, themes: themesArray.join(','), adminId: user.id })
     await party.related('users').attach([user.id])
 
-    return serialize({
+    await party.load('users')
+
+    const partyResponse = await serialize({
       party: new PartyTransformer(party).toObject(),
     })
+
+    const decryptedPassword = (await encryption.decrypt(party.password)) as string
+
+    type SerializablePartyResponse = Awaited<ReturnType<typeof serialize>> & {
+      data: {
+        party: {
+          password?: string
+        }
+      }
+    }
+
+    const adminResponse = partyResponse as SerializablePartyResponse
+    adminResponse.data.party.password = decryptedPassword
+    return response.json(adminResponse)
   }
 
   async delete({ response, serialize, party }: HttpContext) {
@@ -101,6 +117,8 @@ export default class PartyController {
     const { password } = await request.validateUsing(addUserPartyValidator)
     const partyId = params.partyId
 
+    await party.load('users')
+
     const existsUserInParty = party.users.find((partyUser) => user.id === partyUser.id)
     const decryptedPassword = (await encryption.decrypt(party.password)) as string
 
@@ -123,6 +141,8 @@ export default class PartyController {
     }
 
     await party.related('users').attach([user.id])
+
+    await party.load('users')
 
     transmit.broadcast(`party/${partyId}`, {
       status: SseParty.USER_ADDED,
@@ -152,11 +172,11 @@ export default class PartyController {
         message: `User ${userId} has been removed`,
       })
 
-      return {
+      return serialize({
         users: party.users.map((partyUser: User) =>
           new UserTransformer(partyUser).transformLight()
         ),
-      }
+      })
     } catch (e) {
       return response.status(500).json({
         error: {
@@ -167,10 +187,10 @@ export default class PartyController {
     }
   }
 
-  async getPartyUsers({ party }: HttpContext) {
-    return {
+  async getPartyUsers({ party, serialize }: HttpContext) {
+    return serialize({
       users: party.users.map((partyUser: User) => new UserTransformer(partyUser).transformLight()),
-    }
+    })
   }
 
   async initParty({ response, party }: HttpContext) {

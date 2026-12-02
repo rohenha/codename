@@ -18,7 +18,6 @@ export const delayLoading = <T extends unknown[]>(callback: (...args: T) => Time
   const timeout = setTimeout(callback, delay)
 
   return (callbackEnd: () => void) => {
-
     clearTimeout(timeout)
     callbackEnd()
   }
