@@ -16,10 +16,8 @@ export default class PartyMiddleware {
 
     if (!existsUserInParty) {
       return ctx.response.status(403).json({
-        error: {
-          code: 'PARTY_ACCESS_DENIED',
-          message: 'You are not allowed to access to this party',
-        },
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'You are not allowed to access to this party',
       })
     }
 

@@ -70,10 +70,8 @@ export default class PartyController {
       })
     } catch (e) {
       return response.status(500).json({
-        error: {
-          code: 'PARTY_ACCESS_DENIED',
-          message: 'You are not allowed to remove user',
-        },
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'You are not allowed to remove user',
       })
     }
   }
@@ -124,19 +122,15 @@ export default class PartyController {
 
     if (decryptedPassword !== password) {
       return response.status(403).json({
-        error: {
-          code: 'PARTY_ACCESS_DENIED',
-          message: 'incorrect password',
-        },
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'incorrect password',
       })
     }
 
     if (existsUserInParty) {
       return response.status(403).json({
-        error: {
-          code: 'PARTY_ACCESS_DENIED',
-          message: 'User already exists in party',
-        },
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'User already exists in party',
       })
     }
 
@@ -158,10 +152,8 @@ export default class PartyController {
     const { userId } = await request.validateUsing(removeUserPartyValidator)
     if (party.adminId !== user.id && user.id !== userId) {
       return response.status(500).json({
-        error: {
-          code: 'PARTY_ACCESS_DENIED',
-          message: 'You are not allowed to remove user',
-        },
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'You are not allowed to remove user',
       })
     }
     try {
@@ -179,10 +171,8 @@ export default class PartyController {
       })
     } catch (e) {
       return response.status(500).json({
-        error: {
-          code: 'PARTY_ACCESS_DENIED',
-          message: 'Error when trying to detach user',
-        },
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'Error when trying to detach user',
       })
     }
   }

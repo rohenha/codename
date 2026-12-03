@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { inject, Injectable, NgZone, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { Party, PartySteps } from './party.model';
 import { User } from '@/auth/auth.model';
@@ -16,7 +16,6 @@ import { delayLoading } from '@/tools/events';
 export class PartyService {
   httpClient = inject(HttpClient)
   sseService = inject(SseService)
-  ngZone = inject(NgZone)
   router = inject(Router)
   party = signal<Party|undefined>(undefined)
   partyLoading = signal(true)
@@ -60,19 +59,19 @@ export class PartyService {
       }),
       tap(async (party) => {
         this.afterGetParty(party, step)
-        await this.sseService.partySubscription(party.uuid, this.onBroadcast.bind(this))
+        // await this.sseService.partySubscription(party.uuid, this.onBroadcast.bind(this))
         delayCancel(() => {
           this.partyLoading.set(false)
         })
       }),
       catchError((err: HttpErrorResponse) => {
-        if (err.status === 403) {
-          this.sonner.error(err.message);
-        }
-        this.router.navigateByUrl('/')
         delayCancel(() => {
           this.partyLoading.set(false)
         })
+        if (err.status === 403) {
+          this.sonner.error(err.message);
+          this.router.navigateByUrl('/')
+        }
         return throwError(() => new Error(err.message));
       })
     )
@@ -105,10 +104,10 @@ export class PartyService {
     const baseUrl = environment.apiUrl
     return this.httpClient.post<{ data: { users: User[] } }>(`${baseUrl}party/${partyId}/remove-user`, payload).pipe(map((response) => {
       this.party.update((currentParty: Party|undefined) => {
-        if (currentParty) {
-          currentParty.users = response.data.users
+        if (!currentParty) {
+          return currentParty
         }
-        return currentParty
+        return { ...currentParty, users: response.data.users }
       })
       return response.data.users
     }))
@@ -155,15 +154,24 @@ export class PartyService {
       })
     }
     const baseUrl = environment.apiUrl
-    return this.httpClient.get<{ data: { teams: Team[] } }>(`${baseUrl}party/${partyId}/teams`).pipe(map((response) => {
-      this.party.update((currentParty: Party|undefined) => {
-        if (currentParty) {
-          currentParty.teams = response.data.teams
+    return this.httpClient.get<{ data: { teams: Team[] } }>(`${baseUrl}party/${partyId}/teams`).pipe(
+      map((response) => {
+        this.party.update((currentParty: Party|undefined) => {
+          if (!currentParty) {
+            return currentParty
+          }
+          return { ...currentParty, teams: response.data.teams }
+        })
+        return response.data.teams
+      }),
+      catchError((err: HttpErrorResponse) => {
+        if (err.status === 403) {
+          this.sonner.error('You are not allowed to show this party');
+          this.router.navigateByUrl('/')
         }
-        return currentParty
+        return throwError(() => new Error(err.message));
       })
-      return response.data.teams
-    }))
+    )
 
 
     //     const baseUrl = environment.apiUrl
@@ -188,13 +196,21 @@ export class PartyService {
     const baseUrl = environment.apiUrl
     return this.httpClient.get<{ data: { users: User[] } }>(`${baseUrl}party/${partyId}/users`).pipe(map((response) => {
       this.party.update((currentParty: Party|undefined) => {
-        if (currentParty) {
-          currentParty.users = response.data.users
+        if (!currentParty) {
+          return currentParty
         }
-        return currentParty
+        return { ...currentParty, users: response.data.users }
       })
       return response.data.users
-    })
+    }),
+    catchError((err: HttpErrorResponse) => {
+      console.log(err)
+        if (err.status === 403) {
+          this.sonner.error('You are not allowed to show this party');
+          this.router.navigateByUrl('/')
+        }
+        return throwError(() => new Error(err.message));
+      })
     )
   }
 
@@ -228,20 +244,18 @@ export class PartyService {
       return
     }
     console.log(data.status)
-    this.ngZone.run(() => {
-      switch (data.status) {
-        case 'user_added':
-          this.getPartyUsers(party?.uuid).subscribe()
-          break
-        case 'user_removed':
-          this.getPartyUsers(party?.uuid).subscribe()
-          break
-        case 'start_party':
-          this.router.navigateByUrl(`/party/${party.uuid}/teams`)
-          break
-        default:
-          break
-      }
-    })
+    switch (data.status) {
+      case 'user_added':
+        this.getPartyUsers(party?.uuid).subscribe()
+        break
+      case 'user_removed':
+        this.getPartyUsers(party?.uuid).subscribe()
+        break
+      case 'start_party':
+        this.router.navigateByUrl(`/party/${party.uuid}/teams`)
+        break
+      default:
+        break
+    }
   }
 }

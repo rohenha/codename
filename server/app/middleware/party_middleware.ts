@@ -9,12 +9,7 @@ import Party from '#models/party'
 export default class PartyMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
     const user = await ctx.auth.getUserOrFail()
-    const party = await Party.query()
-      .where('uuid', ctx.params.partyId)
-      // .preload('users')
-      // .preload('admin')
-      // .preload('teams')
-      .firstOrFail()
+    const party = await Party.query().where('uuid', ctx.params.partyId).firstOrFail()
 
     ctx.party = party
     ctx.user = user

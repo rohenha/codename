@@ -35,7 +35,11 @@ export class PartyDashboard implements OnInit {
 
   ngOnInit(): void {
     const partyId = this.partyId()
-    this.partyService.getParty(partyId, PartySteps.DRAFT).subscribe()
+    this.partyService.getParty(partyId, PartySteps.DRAFT).subscribe({
+      next: async () => {
+        await this.sseService.partySubscription(partyId, this.partyService.onBroadcast.bind(this.partyService))
+      }
+    })
   }
 
   afterDeleteUser() {

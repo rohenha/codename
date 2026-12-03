@@ -12,10 +12,8 @@ export default class AdminPartyMiddleware {
 
     if (party.adminId !== user.id) {
       return ctx.response.status(403).json({
-        error: {
-          code: 'ADMIN_PARTY_ACCESS_DENIED',
-          message: 'You are not allowed to access here',
-        },
+        code: 'ADMIN_PARTY_ACCESS_DENIED',
+        message: 'You are not allowed to access here',
       })
     }
 
