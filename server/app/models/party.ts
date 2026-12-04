@@ -14,6 +14,9 @@ import encryption from '@adonisjs/core/services/encryption'
 import { PartySteps } from '#enums/party_steps'
 import Team from '#models/team'
 import { PartySchema } from '#database/schema'
+import { themes } from '#themes/themes'
+import { type Theme } from '#themes/theme.model'
+import { WordsToDiscover } from '#types/models'
 
 const PARTY_PASSWORD_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 const PARTY_PASSWORD_LENGTH = 8
@@ -79,5 +82,84 @@ export default class Party extends PartySchema {
   @belongsTo(() => Team, {
     foreignKey: 'teamUuid',
   })
-  declare team: BelongsTo<typeof Team>
+  declare teamTurn: BelongsTo<typeof Team>
+
+  getWordsSelection(): string[] {
+    // const fromThemes = ['cinema', 'sport', 'history']
+    const fromThemes = this.themes
+    const wordsNbr = 25
+    const themesWords = themes.reduce((acc: string[], theme: Theme) => {
+      if (fromThemes.includes(theme.id)) {
+        acc = [...acc, ...theme.words]
+      }
+      return acc
+    }, [])
+    const filteredWords = themesWords.sort(() => Math.random() - 0.5).slice(0, wordsNbr)
+    return filteredWords
+  }
+
+  getWordsToDiscover() {}
+
+  selectWords(words: string[], total: number) {
+    const selection: string[] = []
+    while (selection.length < total) {
+      const wordIndex = Math.round(Math.random() * (words.length - 1))
+      selection.push(words[wordIndex])
+      words.splice(wordIndex, 1)
+    }
+
+    return {
+      selection,
+      words,
+    }
+  }
+
+  getAnswersFormat() {
+    const teams = this.teams
+
+    const structure: Record<string, string[]> = {}
+
+    teams.forEach((team) => {
+      structure[team.uuid] = []
+    })
+
+    return structure
+  }
+
+  initRound() {
+    const teams = this.teams
+    const words = this.getWordsSelection()
+    let wordsToSearch = [...words]
+    const wordsNbr = 5
+    const { selection: selectionToExclude } = this.selectWords(wordsToSearch, 2)
+    const toDiscover: WordsToDiscover = {
+      exclude: selectionToExclude,
+    }
+
+    teams.forEach((team) => {
+      const { selection: selectionToInclude } = this.selectWords(wordsToSearch, wordsNbr)
+      toDiscover[team.uuid] = selectionToInclude
+    })
+
+    const answers = this.getAnswersFormat()
+
+    return {
+      words,
+      toDiscover,
+      answers: answers,
+    }
+  }
+
+  isUserLeader(userId: number) {
+    const leaders: number[] = []
+    const teams = this.teams
+    if (teams.length > 0) {
+      teams.forEach((team) => {
+        if (team.leaderId) {
+          leaders.push(team.leaderId)
+        }
+      })
+    }
+    return leaders.includes(userId)
+  }
 }

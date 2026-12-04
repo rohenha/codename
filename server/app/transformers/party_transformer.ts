@@ -5,21 +5,17 @@ import { BaseTransformer } from '@adonisjs/core/transformers'
 import UserTransformer from '#transformers/user_transformer'
 import TeamTransformer from './team_transformer.ts'
 import type Team from '#models/team'
+import encryption from '@adonisjs/core/services/encryption'
 
 export default class PartyTransformer extends BaseTransformer<Party> {
   transformLight() {
     return {
       ...this.pick(this.resource, ['uuid', 'name']),
-      themes: this.resource.themesList?.map((theme: string) => themesMap[theme]),
+      themes: this.resource.themes?.map((theme: string) => themesMap[theme]),
     }
-    // return {
-    //   uuid: party.uuid,
-    //   name: party.name,
-    //   themes: party.themesList?.map((theme: string) => themesMap[theme]),
-    // }
   }
 
-  toObject() {
+  toObject(isLeader: boolean = false) {
     const preloadedAdmin = this.resource.$preloaded.admin
     const preloadedTeams = this.resource.$preloaded.teams
 
@@ -33,7 +29,12 @@ export default class PartyTransformer extends BaseTransformer<Party> {
         'users',
         'step',
         'roundNumber',
+        'words',
+        'answers',
+        'wordsSelected',
       ]),
+      wordsToDiscover: isLeader ? this.resource.wordsToDiscover : {},
+      password: '',
       themes: this.resource.themes?.map((theme: string) => themesMap[theme]),
       admin:
         preloadedAdmin && !Array.isArray(preloadedAdmin)
@@ -44,5 +45,15 @@ export default class PartyTransformer extends BaseTransformer<Party> {
           ? (preloadedTeams as Team[]).map((team) => new TeamTransformer(team).toObject())
           : [],
     }
+  }
+
+  async toObjectAdmin(isLeader: boolean = false) {
+    const data = this.toObject(isLeader)
+
+    const decryptedPassword = (await encryption.decrypt(this.resource.password)) as string
+
+    data.password = decryptedPassword
+
+    return data
   }
 }

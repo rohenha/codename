@@ -5,31 +5,19 @@
  */
 
 import { BaseModel, column } from '@adonisjs/lucid/orm'
+import { Answers, WordsToDiscover } from '#types/models'
 import { DateTime } from 'luxon'
-import { WordsToDiscover } from '#types/models'
 
 export class PartySchema extends BaseModel {
-  static $columns = [
-    'adminId',
-    'anwsers',
-    'createdAt',
-    'name',
-    'password',
-    'roundNumber',
-    'step',
-    'teamUuid',
-    'themes',
-    'updatedAt',
-    'uuid',
-    'words',
-    'wordsSelected',
-    'wordsToDiscover',
-  ] as const
+  static $columns = ['adminId', 'answers', 'createdAt', 'name', 'password', 'roundNumber', 'step', 'teamUuid', 'themes', 'updatedAt', 'uuid', 'words', 'wordsSelected', 'wordsToDiscover'] as const
   $columns = PartySchema.$columns
   @column()
   declare adminId: number | null
-  @column()
-  declare anwsers: string
+  @column({
+    prepare: (value) => JSON.stringify(value),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
+  declare answers: Answers
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column()
@@ -80,16 +68,7 @@ export class PartyMemberSchema extends BaseModel {
 }
 
 export class TeamSchema extends BaseModel {
-  static $columns = [
-    'color',
-    'createdAt',
-    'leaderId',
-    'name',
-    'partyUuid',
-    'points',
-    'updatedAt',
-    'uuid',
-  ] as const
+  static $columns = ['color', 'createdAt', 'leaderId', 'name', 'partyUuid', 'points', 'updatedAt', 'uuid'] as const
   $columns = TeamSchema.$columns
   @column()
   declare color: string

@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { Party, PartySteps } from './party.model';
 import { User } from '@/auth/auth.model';
@@ -8,6 +8,7 @@ import { ActivatedRouteSnapshot, ResolveEnd, Router } from '@angular/router';
 import { Team } from './team.model';
 import { ZardSonnerService } from '@/shared/components/sonner';
 import { SseService } from '@/sse/sse-service';
+import { AuthService } from '@/auth/auth-service';
 
 @Injectable({
   providedIn: 'root',
@@ -15,8 +16,14 @@ import { SseService } from '@/sse/sse-service';
 export class PartyService {
   httpClient = inject(HttpClient)
   sseService = inject(SseService)
+  authService = inject(AuthService)
   router = inject(Router)
   party = signal<Party|undefined>(undefined)
+  isUserAdmin = computed(() => {
+    const user = this.authService.currentUser();
+    const party = this.party();
+    return Boolean(party && user && user.id === party.adminId);
+  });
   protected readonly sonner = inject(ZardSonnerService);
   private lastHandledUrl: string | null = null;
 
@@ -114,10 +121,8 @@ export class PartyService {
         return response.data.party
       }),
       catchError((err: HttpErrorResponse) => {
-        if (err.status === 403) {
-          this.sonner.error(err.message);
-          this.router.navigateByUrl('/')
-        }
+        this.sonner.error(err.message);
+        this.router.navigateByUrl('/')
         return throwError(() => new Error(err.message));
       })
     )
@@ -140,7 +145,7 @@ export class PartyService {
     }))
   }
 
-  removeUser(partyId: string, payload : { userId: number }): Observable<User[]>  {
+  removeUser(payload : { userId: number }): Observable<User[]>  {
     const party = this.party()
     if (!party) {
       return new Observable((observable) => {
@@ -148,7 +153,7 @@ export class PartyService {
       })
     }
     const baseUrl = environment.apiUrl
-    return this.httpClient.post<{ data: { users: User[] } }>(`${baseUrl}party/${partyId}/remove-user`, payload).pipe(map((response) => {
+    return this.httpClient.post<{ data: { users: User[] } }>(`${baseUrl}party/${party.uuid}/remove-user`, payload).pipe(map((response) => {
       this.party.update((currentParty: Party|undefined) => {
         if (!currentParty) {
           return currentParty
@@ -159,7 +164,7 @@ export class PartyService {
     }))
   }
 
-  initParty() {
+  getPartyStep() {
     const party = this.party()
     if (!party) {
       return new Observable((observable) => {
@@ -167,26 +172,7 @@ export class PartyService {
       })
     }
     const baseUrl = environment.apiUrl
-    return this.httpClient.post<{ data: { status: string, message: string, step: PartySteps, teams: Team[] } }>(`${baseUrl}party/${party.uuid}/init-party`, {}).pipe(tap(async (response) => {
-      await this.party.update((currentParty: Party|undefined) => {
-        if (!currentParty) {
-          return currentParty
-        }
-        return { ...currentParty, step: response.data.step, teams: response.data.teams }
-      })
-      this.router.navigateByUrl(`/party/${party.uuid}/teams`)
-    }))
-  }
-
-  getPartyStep(partyId: string) {
-    const party = this.party()
-    if (!party) {
-      return new Observable((observable) => {
-        observable.error()
-      })
-    }
-    const baseUrl = environment.apiUrl
-    return this.httpClient.get<{ data: { step: PartySteps } }>(`${baseUrl}party/${partyId}/step`).pipe(
+    return this.httpClient.get<{ data: { step: PartySteps } }>(`${baseUrl}party/${party.uuid}/step`).pipe(
       map((response) => {
         this.party.update((currentParty: Party|undefined) => {
           if (!currentParty) {
@@ -206,7 +192,7 @@ export class PartyService {
     )
   }
 
-  getPartyTeams(partyId: string) {
+  getPartyTeams() {
     const party = this.party()
     if (!party) {
       return new Observable((observable) => {
@@ -214,7 +200,7 @@ export class PartyService {
       })
     }
     const baseUrl = environment.apiUrl
-    return this.httpClient.get<{ data: { teams: Team[], step: PartySteps } }>(`${baseUrl}party/${partyId}/teams`).pipe(
+    return this.httpClient.get<{ data: { teams: Team[], step: PartySteps } }>(`${baseUrl}party/${party.uuid}/teams`).pipe(
       map((response) => {
         this.party.update((currentParty: Party|undefined) => {
           if (!currentParty) {
@@ -234,7 +220,7 @@ export class PartyService {
     )
   }
 
-  getPartyUsers(partyId: string) {
+  getPartyUsers() {
     const party = this.party()
     if (!party) {
       return new Observable((observable) => {
@@ -242,7 +228,7 @@ export class PartyService {
       })
     }
     const baseUrl = environment.apiUrl
-    return this.httpClient.get<{ data: { users: User[] } }>(`${baseUrl}party/${partyId}/users`).pipe(map((response) => {
+    return this.httpClient.get<{ data: { users: User[] } }>(`${baseUrl}party/${party.uuid}/users`).pipe(map((response) => {
       this.party.update((currentParty: Party|undefined) => {
         if (!currentParty) {
           return currentParty
@@ -252,7 +238,6 @@ export class PartyService {
       return response.data.users
     }),
     catchError((err: HttpErrorResponse) => {
-      console.log(err)
         if (err.status === 403) {
           this.sonner.error('You are not allowed to show this party');
           this.router.navigateByUrl('/')
@@ -262,28 +247,115 @@ export class PartyService {
     )
   }
 
+  getPartyRound() {
+   const party = this.party()
+    if (!party) {
+      return new Observable((observable) => {
+        observable.error()
+      })
+    }
+    const baseUrl = environment.apiUrl
+    return this.httpClient.get<{ data: { step: PartySteps, words: string[], wordsSelected: string[], answers?: Record<string, string[]>  } }>(`${baseUrl}party/${party.uuid}/round`).pipe(map((response) => {
+      this.party.update((currentParty: Party|undefined) => {
+        if (!currentParty) {
+          return currentParty
+        }
+        return {
+          ...currentParty,
+          words: response.data.words,
+          step: response.data.step,
+          wordsSelected: response.data.wordsSelected,
+          answers: response.data.answers,
+        }
+      })
+      return {
+        words: response.data.words,
+        wordsSelected: response.data.wordsSelected,
+        answers: response.data.answers,
+      }
+    }),
+    catchError((err: HttpErrorResponse) => {
+        if (err.status === 403) {
+          this.sonner.error('You are not allowed to show this party');
+          this.router.navigateByUrl('/')
+        }
+        return throwError(() => new Error(err.message));
+      })
+    )
+  }
+
+  initParty() {
+    const party = this.party()
+    if (!party) {
+      return new Observable((observable) => {
+        observable.error()
+      })
+    }
+    const baseUrl = environment.apiUrl
+    return this.httpClient.post<{ data: { status: string, message: string, step: PartySteps, teams: Team[] } }>(`${baseUrl}party/${party.uuid}/init-party`, {}).pipe(tap(async (response) => {
+      await this.party.update((currentParty: Party|undefined) => {
+        if (!currentParty) {
+          return currentParty
+        }
+        return {
+          ...currentParty,
+          step: response.data.step,
+          teams: response.data.teams,
+        }
+      })
+      this.router.navigateByUrl(`/party/${party.uuid}/teams`)
+    }))
+  }
+
   startParty() {
-    console.log('start party')
+    const party = this.party()
+    if (!party) {
+      return new Observable((observable) => {
+        observable.error()
+      })
+    }
+    const baseUrl = environment.apiUrl
+    return this.httpClient.post<{ data: { status: string, message: string, step: PartySteps, words: string[], wordsSelected: string[], answers?: Record<string, string[]> } }>(`${baseUrl}party/${party.uuid}/start-party`, {}).pipe(tap(async (response) => {
+      await this.party.update((currentParty: Party|undefined) => {
+        if (!currentParty) {
+          return currentParty
+        }
+        return {
+          ...currentParty,
+          step: response.data.step,
+          words: response.data.words,
+          wordsSelected: response.data.wordsSelected,
+          answers: response.data.answers,
+        }
+      })
+      this.router.navigateByUrl(`/party/${party.uuid}/round`)
+      return {
+        step: response.data.step,
+        words: response.data.words,
+        wordsSelected: response.data.wordsSelected,
+        answers: response.data.answers,
+      }
+    }))
   }
 
   redirectByStep(party: Party, step?: PartySteps) {
     const { uuid, step : partyStep } = party
-    console.log(step, partyStep)
     if (step === partyStep) {
       return
     }
 
     switch (partyStep) {
       case PartySteps.DRAFT:
-        console.log('draft')
         this.router.navigateByUrl(`party/${uuid}`)
         break;
 
       case PartySteps.TEAMS:
-        console.log('teams')
         this.router.navigateByUrl(`party/${uuid}/teams`)
         break;
 
+      case PartySteps.PLAY:
+        this.router.navigateByUrl(`party/${uuid}/round`)
+        break;
       default:
         break;
     }
@@ -297,20 +369,20 @@ export class PartyService {
     console.log('status :' + data.status)
     switch (data.status) {
       case 'user_added':
-        this.getPartyUsers(party?.uuid).subscribe()
+        this.getPartyUsers().subscribe()
         break
       case 'user_removed':
-        this.getPartyUsers(party?.uuid).subscribe()
+        this.getPartyUsers().subscribe()
         break
       case 'teams_ready':
-        this.getPartyTeams(party?.uuid).subscribe({
+        this.getPartyTeams().subscribe({
           next: () => {
             this.router.navigateByUrl(`/party/${party.uuid}/teams`)
           }
         })
         break
       case 'party_ready':
-        this.getPartyStep(party?.uuid).subscribe({
+        this.getPartyRound().subscribe({
           next: () => {
             this.router.navigateByUrl(`/party/${party.uuid}/round`)
           }

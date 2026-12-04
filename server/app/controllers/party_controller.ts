@@ -1,6 +1,4 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { themes } from '#themes/themes'
-import { type Theme } from '#themes/theme.model'
 import Party from '#models/party'
 import {
   createPartyValidator,
@@ -19,21 +17,6 @@ import UserTransformer from '#transformers/user_transformer'
 import type User from '#models/user'
 
 export default class PartyController {
-  async roundGeneration({ response }: HttpContext) {
-    const fromThemes = ['cinema', 'sport', 'history']
-    const wordsNbr = 25
-    const themesWords = themes.reduce((acc: String[], theme: Theme) => {
-      if (fromThemes.includes(theme.id)) {
-        acc = [...acc, ...theme.words]
-      }
-      return acc
-    }, [])
-    const filteredWords = themesWords.sort(() => Math.random() - 0.5).slice(0, wordsNbr)
-    return response.json({
-      data: filteredWords,
-    })
-  }
-
   async store({ request, auth, serialize, response }: HttpContext) {
     const { name, themes: themesArray } = await request.validateUsing(createPartyValidator)
     const user = await auth.getUserOrFail()
@@ -43,7 +26,7 @@ export default class PartyController {
     await party.load('users')
 
     const partyResponse = await serialize({
-      party: new PartyTransformer(party).toObject(),
+      party: new PartyTransformer(party).toObject(false),
     })
 
     const decryptedPassword = (await encryption.decrypt(party.password)) as string
@@ -76,32 +59,23 @@ export default class PartyController {
     }
   }
 
-  async show({ serialize, response, party, user }: HttpContext) {
+  async show({ serialize, party, user }: HttpContext) {
     await party.load('teams', (teamQuery) => {
       teamQuery.preload('users')
     })
 
-    const partyResponse = await serialize({
-      party: new PartyTransformer(party).toObject(),
-    })
+    const isLeader = party.isUserLeader(user.id)
 
     if (party.adminId === user.id) {
-      const decryptedPassword = (await encryption.decrypt(party.password)) as string
-
-      type SerializablePartyResponse = Awaited<ReturnType<typeof serialize>> & {
-        data: {
-          party: {
-            password?: string
-          }
-        }
-      }
-
-      const adminResponse = partyResponse as SerializablePartyResponse
-      adminResponse.data.party.password = decryptedPassword
-      return response.json(adminResponse)
+      const partyTransformed = await new PartyTransformer(party).toObjectAdmin(isLeader)
+      return serialize({
+        party: partyTransformed,
+      })
     }
 
-    return partyResponse
+    return await serialize({
+      party: new PartyTransformer(party).toObject(isLeader),
+    })
   }
 
   async join({ serialize, party }: HttpContext) {
@@ -144,7 +118,7 @@ export default class PartyController {
     })
 
     return serialize({
-      party: new PartyTransformer(party).toObject(),
+      party: new PartyTransformer(party).toObject(false),
     })
   }
 
@@ -186,6 +160,14 @@ export default class PartyController {
   async getStep({ party, serialize }: HttpContext) {
     return serialize({
       step: party.step,
+    })
+  }
+
+  async getTeams({ serialize, party }: HttpContext) {
+    const teams = await Team.query().where('partyUuid', party.uuid).preload('users')
+    return serialize({
+      step: party.step,
+      teams: teams.map((team: Team) => new TeamTransformer(team).toObject()),
     })
   }
 
@@ -242,23 +224,55 @@ export default class PartyController {
 
     transmit.broadcast(`party/${party.uuid}`, {
       status: SseParty.TEAMS_READY,
-      message: `Party is ready`,
+      message: `Teams are ready`,
       step: party.step,
     })
 
     return serialize({
       status: SseParty.TEAMS_READY,
-      message: `Party is ready`,
+      message: `Teams are ready`,
       step: party.step,
       teams: teams.map((team: Team) => new TeamTransformer(team).toObject()),
     })
   }
 
-  async getTeams({ serialize, party }: HttpContext) {
-    const teams = await Team.query().where('partyUuid', party.uuid).preload('users')
+  async startParty({ serialize, party, user }: HttpContext) {
+    await party.load('teams')
+    const { words, toDiscover, answers } = party.initRound()
+
+    party.step = PartySteps.PLAY
+    party.teamUuid = party.teams[0].uuid
+    party.words = words
+    party.wordsToDiscover = toDiscover
+    party.wordsSelected = []
+    party.answers = answers
+    await party.save()
+
+    const isLeader = party.isUserLeader(user.id)
+
+    transmit.broadcast(`party/${party.uuid}`, {
+      status: SseParty.TEAMS_READY,
+      message: `Party is ready`,
+      step: party.step,
+    })
+
+    return serialize({
+      status: SseParty.PARTY_READY,
+      message: `Party is ready`,
+      step: party.step,
+      words,
+      wordsSelected: [],
+      answers: answers,
+      wordsToDiscover: isLeader ? toDiscover : {},
+    })
+  }
+
+  getRound({ serialize, party }: HttpContext) {
     return serialize({
       step: party.step,
-      teams: teams.map((team: Team) => new TeamTransformer(team).toObject()),
+      words: party.words,
+      wordsSelected: party.wordsSelected,
+      answers: party.answers,
     })
   }
 }

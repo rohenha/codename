@@ -25,11 +25,11 @@ export class PartyDashboard {
   deleteState = signal<'default'| 'confirm' | 'loading'>('default')
   deleteId = signal<number | undefined>(undefined);
 
-  isUserAdmin = computed(() => {
-    const user = this.authService.currentUser();
-    const party = this.partyService.party();
-    return Boolean(party && user && user.id === party.adminId);
-  });
+  // isUserAdmin = computed(() => {
+  //   const user = this.authService.currentUser();
+  //   const party = this.partyService.party();
+  //   return Boolean(party && user && user.id === party.adminId);
+  // });
 
   afterDeleteUser() {
     this.deleteId.set(undefined)

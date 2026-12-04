@@ -9,7 +9,7 @@ export default class extends BaseSchema {
       table.json('words').notNullable().defaultTo('[]')
       table.json('words_to_discover').notNullable().defaultTo('{}')
       table.json('words_selected').notNullable().defaultTo('[]')
-      table.json('anwsers').notNullable().defaultTo('{}')
+      table.json('answers').notNullable().defaultTo('{}')
     })
   }
 
@@ -20,7 +20,7 @@ export default class extends BaseSchema {
       table.dropColumn('words')
       table.dropColumn('words_to_discover')
       table.dropColumn('words_selected')
-      table.dropColumn('anwsers')
+      table.dropColumn('answers')
     })
   }
 }
