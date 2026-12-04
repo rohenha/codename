@@ -12,7 +12,7 @@ export default class ProfileController {
     const parties = await user.related('parties').query()
 
     return serialize({
-      parties: PartyTransformer.transform(parties),
+      parties: parties.map((party) => new PartyTransformer(party).toObject()),
     })
   }
 }

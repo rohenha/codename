@@ -37,7 +37,7 @@ export default class PartyController {
   async store({ request, auth, serialize, response }: HttpContext) {
     const { name, themes: themesArray } = await request.validateUsing(createPartyValidator)
     const user = await auth.getUserOrFail()
-    const party = await Party.create({ name, themes: themesArray.join(','), adminId: user.id })
+    const party = await Party.create({ name, themes: themesArray, adminId: user.id })
     await party.related('users').attach([user.id])
 
     await party.load('users')

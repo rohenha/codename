@@ -12,18 +12,6 @@ export default class Team extends TeamSchema {
     team.uuid = randomUUID()
   }
 
-  // @column({ isPrimary: true })
-  // declare uuid: string
-
-  // @column()
-  // declare name: string
-
-  // @column.dateTime({ autoCreate: true })
-  // declare createdAt: DateTime
-
-  // @column.dateTime({ autoCreate: true, autoUpdate: true })
-  // declare updatedAt: DateTime | null
-
   @manyToMany(() => User, {
     pivotTable: 'team_members',
     localKey: 'uuid',

@@ -18,15 +18,6 @@ import { PartySchema } from '#database/schema'
 const PARTY_PASSWORD_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 const PARTY_PASSWORD_LENGTH = 8
 
-export interface WordsToDiscover {
-  [teamUuid: string]: string[]
-  exclude: string[]
-}
-
-export interface Answers {
-  [teamUuid: string]: string[]
-}
-
 export default class Party extends PartySchema {
   static generatePartyPassword(length = PARTY_PASSWORD_LENGTH) {
     let password = ''
@@ -54,37 +45,6 @@ export default class Party extends PartySchema {
       party.password = await encryption.encrypt(party.password)
     }
   }
-
-  // @column({ isPrimary: true })
-  // declare uuid: string
-
-  // @column()
-  // declare password: string
-
-  // @column()
-  // declare name: string
-
-  // @column({ columnName: 'admin_id' })
-  // declare adminId: number | null
-
-  // @column()
-  // declare themes: string
-
-  // public get themesList(): string[] | null {
-  //   return this.themes ? this.themes.split(',') : null
-  //   // return this.themes ? (JSON.parse(this.themes) as string[]) : null
-  // }
-
-  // public set themesList(value: string[] | null) {
-  //   // this.themes = value ? JSON.stringify(value) : null
-  //   this.themes = value ? value.join(',') : ''
-  // }
-
-  // @column.dateTime({ autoCreate: true })
-  // declare createdAt: DateTime
-
-  // @column.dateTime({ autoCreate: true, autoUpdate: true })
-  // declare updatedAt: DateTime | null
 
   @manyToMany(() => User, {
     pivotTable: 'party_members',

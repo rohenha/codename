@@ -7,7 +7,7 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.uuid('uuid').primary().notNullable()
       table.string('name').notNullable()
-      table.string('themes').notNullable()
+      table.json('themes').notNullable().defaultTo([])
       table.string('password').notNullable()
       table.timestamp('created_at')
       table.timestamp('updated_at')

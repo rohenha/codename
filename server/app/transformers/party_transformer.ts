@@ -34,7 +34,7 @@ export default class PartyTransformer extends BaseTransformer<Party> {
         'step',
         'roundNumber',
       ]),
-      themes: this.resource.themesList?.map((theme: string) => themesMap[theme]),
+      themes: this.resource.themes?.map((theme: string) => themesMap[theme]),
       admin:
         preloadedAdmin && !Array.isArray(preloadedAdmin)
           ? new UserTransformer(preloadedAdmin as User).transformLight()
