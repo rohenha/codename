@@ -3,12 +3,11 @@ import { inject, Injectable, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { Party, PartySteps } from './party.model';
 import { User } from '@/auth/auth.model';
-import { catchError, map, Observable, tap, throwError } from 'rxjs';
-import { Router } from '@angular/router';
+import { catchError, filter, map, Observable, tap, throwError } from 'rxjs';
+import { ActivatedRouteSnapshot, ResolveEnd, Router } from '@angular/router';
 import { Team } from './team.model';
 import { ZardSonnerService } from '@/shared/components/sonner';
 import { SseService } from '@/sse/sse-service';
-import { delayLoading } from '@/tools/events';
 
 @Injectable({
   providedIn: 'root',
@@ -18,9 +17,71 @@ export class PartyService {
   sseService = inject(SseService)
   router = inject(Router)
   party = signal<Party|undefined>(undefined)
-  partyLoading = signal(true)
   protected readonly sonner = inject(ZardSonnerService);
-  // parties: Record<string, Party> = {}
+  private lastHandledUrl: string | null = null;
+
+  constructor() {
+    this.router.events
+    .pipe(
+      filter((event): event is ResolveEnd => event instanceof ResolveEnd)
+    )
+    .subscribe((event) => {
+      if (event.urlAfterRedirects === this.lastHandledUrl) {
+        return;
+      }
+
+      this.lastHandledUrl = event.urlAfterRedirects;
+      // extraire partyId depuis l'arbre de routes
+      const partyId = this.findPartyId(event.state.root);
+      if (!partyId) {
+        this.sseService.clearSubscription()
+        return
+      }
+
+      const party = this.party();
+      if (!party) {
+        this.sseService.clearSubscription()
+        return
+      }
+
+      const snapshot = this.findPartySnapshot(event.state.root);
+      if (!snapshot) {
+        this.sseService.clearSubscription()
+        return
+      }
+
+      const routeStep = snapshot.data['step'] as PartySteps;   // statique
+      // rediriger selon le step
+      this.redirectByStep(party, routeStep);
+
+      this.sseService.partySubscription(partyId, this.onBroadcast.bind(this))
+    });
+  }
+
+  private findPartyId(state: ActivatedRouteSnapshot): string | null {
+    let current: ActivatedRouteSnapshot | null = state;
+    while (current) {
+      const id = current.params['partyId'] ?? current.paramMap.get('partyId');
+      if (id) return id;
+      current = current.firstChild;
+    }
+    return null;
+  }
+
+  private findPartySnapshot(state: ActivatedRouteSnapshot): ActivatedRouteSnapshot | null {
+    let current: ActivatedRouteSnapshot | null = state;
+    let depth = 0;
+    const MAX_DEPTH = 20; // sécurité
+
+    while (current && depth < MAX_DEPTH) {
+      if (current.data['party'] || current.data['step']) {
+        return current;
+      }
+      current = current.firstChild;
+      depth++;
+    }
+    return null;
+  }
 
   store(payload: { name: string, themes: string[] }): Observable<Party> {
     const baseUrl = environment.apiUrl
@@ -33,13 +94,12 @@ export class PartyService {
   delete(partyId: string): Observable<Party|undefined> {
     const baseUrl = environment.apiUrl
     return this.httpClient.post<{ data: { party: Party } }>(`${baseUrl}party/${partyId}/delete`, {}).pipe(map((response) => {
-      // delete this.parties[partyId]
       this.party.set(undefined)
       return response.data.party
     }))
   }
 
-  getParty(partyId: string, step: PartySteps): Observable<Party> {
+  getParty(partyId: string): Observable<Party> {
     const party = this.party()
     if (party?.uuid === partyId) {
       return new Observable((observer) => {
@@ -47,27 +107,13 @@ export class PartyService {
         observer.complete()
       })
     }
-    const delayCancel = delayLoading(() => {
-      this.partyLoading.set(true)
-      return () => void 0
-    }, 100)
     const baseUrl = environment.apiUrl
     return this.httpClient.get<{ data: { party: Party } }>(`${baseUrl}party/${partyId}`).pipe(
         map((response) => {
         this.party.set(response.data.party)
         return response.data.party
       }),
-      tap(async (party) => {
-        this.afterGetParty(party, step)
-        // await this.sseService.partySubscription(party.uuid, this.onBroadcast.bind(this))
-        delayCancel(() => {
-          this.partyLoading.set(false)
-        })
-      }),
       catchError((err: HttpErrorResponse) => {
-        delayCancel(() => {
-          this.partyLoading.set(false)
-        })
         if (err.status === 403) {
           this.sonner.error(err.message);
           this.router.navigateByUrl('/')
@@ -90,7 +136,7 @@ export class PartyService {
       this.party.set(response.data.party)
       return response.data.party
     }), tap((party) => {
-      this.afterGetParty(party)
+      this.redirectByStep(party)
     }))
   }
 
@@ -113,37 +159,15 @@ export class PartyService {
     }))
   }
 
-  // getPartyResource(partyId: string, step: PartySteps) {
-  //   const partyResource = resource<Party, string>({
-  //     params: () => partyId,
-  //     loader: async ({ params }) => firstValueFrom(this.getParty(params, step)),
-  //   });
-
-  //   toObservable(partyResource.value)
-  //     .pipe(
-  //       filter((party): party is Party => !!party), // ignore undefined au départ
-  //     )
-  //     .subscribe(async (party) => {
-  //       await this.sseService.partySubscription(party.uuid, this.onBroadcast.bind(this))
-  //     });
-
-  //   // --- ERREUR : toast 403 ---
-  //   toObservable(partyResource.error)
-  //     .pipe(
-  //       filter((err): err is HttpErrorResponse => !!err),
-  //     )
-  //     .subscribe(async (err) => {
-  //       await this.sseService.clearSubscription()
-  //       if (err.status === 403) {
-  //         this.sonner.error('Accès interdit');
-  //       }
-  //       this.router.navigateByUrl('/')
-  //     });
-  // }
-
-  initParty(partyId: string) {
+  initParty() {
+    const party = this.party()
+    if (!party) {
+      return new Observable((observable) => {
+        observable.error()
+      })
+    }
     const baseUrl = environment.apiUrl
-    return this.httpClient.post<{ data: { party: Party } }>(`${baseUrl}party/${partyId}/init-party`, {})
+    return this.httpClient.post<{ data: { party: Party } }>(`${baseUrl}party/${party.uuid}/init-party`, {})
   }
 
   getPartyTeams(partyId: string) {
@@ -172,18 +196,6 @@ export class PartyService {
         return throwError(() => new Error(err.message));
       })
     )
-
-
-    //     const baseUrl = environment.apiUrl
-    // return this.httpClient.post<{ data: { users: User[] } }>(`${baseUrl}party/${partyId}/remove-user`, payload).pipe(map((response) => {
-    //   this.party.update((party: Party|undefined) => {
-    //     if (party) {
-    //       party.users = response.data.users
-    //     }
-    //     return party
-    //   })
-    //   return response.data.users
-    // }))
   }
 
   getPartyUsers(partyId: string) {
@@ -218,9 +230,10 @@ export class PartyService {
     console.log('start party')
   }
 
-  afterGetParty(party: Party, step?: string) {
+  redirectByStep(party: Party, step?: PartySteps) {
     const { uuid, step : partyStep } = party
-    if (partyStep === step || !step) {
+
+    if (step === partyStep) {
       return
     }
 

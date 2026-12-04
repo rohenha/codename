@@ -1,7 +1,6 @@
 
 <main class="mx-auto flex max-w-5xl flex-col items-start justify-center gap-6 py-16 px-8">
   @let party = partyService.party();
-  @let partyLoading = partyService.partyLoading();
   @if (party) {
     <div class="grid gap-y-10 gap-x-6 grid-cols-3 w-full">
       <div class="col-span-3 md:col-span-2">
@@ -52,9 +51,7 @@
         </div>
       }
       </div>
-  } @else if (partyLoading) {
-    <p class="flex items-center gap-4 ">Chargement <z-spinner class="size-6"/></p>
-  } @else {
+    } @else {
     <div class="w-full">
       <h1 class="text-4xl font-semibold mb-6">Party not found or not accessible</h1>
       <a z-button zSize="lg" routerLink="/">Back home</a>

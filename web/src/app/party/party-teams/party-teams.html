@@ -1,16 +1,17 @@
 
 <main class="mx-auto flex max-w-5xl flex-col items-start justify-center gap-6 py-16 px-8">
-  @if (partyResource.hasValue()) {
+  @let party = partyService.party();
+  @if (party) {
     <div class="grid gap-y-10 gap-x-6 grid-cols-3 w-full">
       <div class="col-span-3 md:col-span-2">
-        <h1 class="text-4xl font-semibold mb-6">Party: {{ partyResource.value().name }}</h1>
+        <h1 class="text-4xl font-semibold mb-6">Party: {{ party.name }}</h1>
 
         <h2 class="text-xl font-semibold mb-2">Teams</h2>
 
-        @if (partyResource.value().teams!.length >= 2) {
+        @if (party.teams!.length >= 2) {
 
           <div class="grid grid-cols-2 gap-2 mb-4">
-            @for (team of partyResource.value().teams!; track team.uuid) {
+            @for (team of party.teams!; track team.uuid) {
               <div class="p-4 border rounded-sm">
                 <h2 class="text-md font-medium mb-4">{{ team.name }}</h2>
 
@@ -20,7 +21,7 @@
                       <!-- <p>{{ user.username }}</p> -->
                       <z-item zVariant="outline">
                         <z-item-media zVariant="icon">
-                          <ng-icon [name]="user.id === partyResource.value().adminId ? 'lucideUserStar' : 'lucideUser'" />
+                          <ng-icon [name]="user.id === party.adminId ? 'lucideUserStar' : 'lucideUser'" />
                         </z-item-media>
                         <z-item-content>
                           <z-item-title>
@@ -47,12 +48,10 @@
         }
       </div>
     </div>
-  } @else if (partyResource.error()) {
+  } @else {
     <div class="w-full">
       <h1 class="text-4xl font-semibold mb-6">Party not found or not accessible</h1>
       <a z-button zSize="lg" routerLink="/">Back home</a>
     </div>
-  } @else if (partyResource.isLoading()) {
-    <p class="flex items-center gap-4 ">Chargement <z-spinner class="size-6"/></p>
   }
 </main>

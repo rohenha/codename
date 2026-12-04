@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { PartyService } from '@/party/party-service';
 import { Router, RouterLink } from '@angular/router';
 import { ZardSpinnerComponent } from '@/shared/components/spinner';
@@ -9,7 +9,6 @@ import { UserCardSm } from '../user-card-sm/user-card-sm';
 import { SseService } from '@/sse/sse-service';
 import { Qrcode } from '../qrcode/qrcode';
 import { delayLoading } from '@/tools/events';
-import { PartySteps } from '../party.model';
 
 @Component({
   selector: 'app-party-dashboard',
@@ -17,8 +16,7 @@ import { PartySteps } from '../party.model';
   templateUrl: './party-dashboard.html',
   styleUrl: './party-dashboard.css',
 })
-export class PartyDashboard implements OnInit {
-  partyId = input.required<string>();
+export class PartyDashboard {
   partyService = inject(PartyService);
   authService = inject(AuthService);
   router = inject(Router);
@@ -33,22 +31,12 @@ export class PartyDashboard implements OnInit {
     return Boolean(party && user && user.id === party.adminId);
   });
 
-  ngOnInit(): void {
-    const partyId = this.partyId()
-    this.partyService.getParty(partyId, PartySteps.DRAFT).subscribe({
-      next: async () => {
-        await this.sseService.partySubscription(partyId, this.partyService.onBroadcast.bind(this.partyService))
-      }
-    })
-  }
-
   afterDeleteUser() {
     this.deleteId.set(undefined)
   }
 
   async initParty() {
-    const partyId = this.partyId()
-    this.partyService.initParty(partyId).subscribe({
+    this.partyService.initParty().subscribe({
     })
   }
 
@@ -61,7 +49,8 @@ export class PartyDashboard implements OnInit {
       this.deleteState.set('loading')
       return () => void 0
     }, 100)
-    this.partyService.delete(this.partyId()).subscribe({
+    const party = this.partyService.party()
+    this.partyService.delete(party?.uuid as string).subscribe({
       next: () => {
         this.sonner.success(`Party ${this.partyService.party()?.name} has been deleted`)
         delayCancel(() => {

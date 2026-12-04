@@ -6,8 +6,9 @@ import { environment } from '../../environments/environment'
   providedIn: 'root',
 })
 export class SseService implements OnDestroy  {
-  transmit: Transmit
-  subsription: Subscription | undefined = undefined
+  private transmit: Transmit
+  private subsription: Subscription | undefined = undefined
+  private partyId: string | undefined = undefined
   constructor() {
     this.transmit = new Transmit({
       baseUrl: environment.sseUrl,
@@ -27,9 +28,15 @@ export class SseService implements OnDestroy  {
   }
 
   async partySubscription(partyId: string, callback: (data: { status: string, message: string}) => void) {
+    if (this.partyId === partyId && this.subsription) {
+      return
+    }
+
     if (this.subsription) {
       await this.clearSubscription()
     }
+    console.log('subscribe')
+    this.partyId = partyId
     const subscription = this.transmit.subscription(`party/${partyId}`)
     await subscription.create()
     this.subsription = subscription
@@ -38,7 +45,10 @@ export class SseService implements OnDestroy  {
   }
 
   async clearSubscription() {
+    console.log('unsubsribe')
     await this.subsription?.delete()
+    this.subsription = undefined
+    this.partyId = undefined
   }
 
 

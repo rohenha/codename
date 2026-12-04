@@ -72,7 +72,7 @@ export class UserCardSm {
       return () => void 0
     }, 100)
 
-    this.partyService.removeUser(party.uuid, { userId: deleteId}).subscribe({
+    this.partyService.removeUser(party.uuid, { userId: deleteId }).subscribe({
       next: (users: User[]) => {
         const userDeleted = party.users?.find((user) => user.id === deleteId)
         this.sonner.success(`User ${userDeleted?.username} has been deleted`)

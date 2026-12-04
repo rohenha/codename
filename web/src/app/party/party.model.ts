@@ -2,6 +2,7 @@ import { User } from "@/auth/auth.model"
 import { Team } from "./team.model"
 
 export enum PartySteps {
+  JOIN = 'join',
   DRAFT = 'draft',
   TEAMS = 'teams',
   GUESSERS = 'guessers',
