@@ -36,8 +36,8 @@ export class SignInForm {
   })
 
   onSubmit() {
-      this.errors.set({})
-      const delayCancel = delayLoading(() => {
+    const delayCancel = delayLoading(() => {
+        this.errors.set({})
         this.loading.set(true)
         return () => void 0
       }, 100)
@@ -50,6 +50,7 @@ export class SignInForm {
         })
         return
       }
+      this.errors.set({})
       const formData = this.form.getRawValue()
       this.authService.login(formData).subscribe({
         next: () => {

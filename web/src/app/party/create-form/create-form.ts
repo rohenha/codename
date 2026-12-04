@@ -13,6 +13,7 @@ import { catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { PartyService } from '@/party/party-service';
 import { ZardSonnerService } from '@/shared/components/sonner';
+import { getErrors } from '@/tools/form';
 
 @Component({
   selector: 'app-create-form',
@@ -26,6 +27,7 @@ export class CreateForm {
   partyService = inject(PartyService)
   router = inject(Router)
   protected readonly sonner = inject(ZardSonnerService);
+  errors = signal<Record<string, string[]>>({})
   options = toSignal(
     this.themesService.getOptions().pipe(
       catchError(() => of([]))
@@ -40,18 +42,22 @@ export class CreateForm {
 
   onSubmit() {
     const delayCancel = delayLoading(() => {
+      this.errors.set({})
       this.loading.set(true)
       return () => void 0
     }, 100)
     if (this.form.invalid) {
       this.form.markAllAsDirty()
       delayCancel(() => {
+        const errors = getErrors(this.form.controls)
+        this.errors.set(errors)
         this.loading.set(false)
       })
       return
     }
 
     delayCancel(() => {
+      this.errors.set({})
       this.loading.set(false)
     })
     this.partyService.store(this.form.getRawValue() as { name: string, themes: string[] }).subscribe({
