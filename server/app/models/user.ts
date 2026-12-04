@@ -6,6 +6,7 @@ import type { ManyToMany } from '@adonisjs/lucid/types/relations'
 import { column, computed, manyToMany } from '@adonisjs/lucid/orm'
 import Party from '#models/party'
 import Team from './team.ts'
+import { Colors } from '#enums/colors'
 
 export default class User extends compose(
   UserSchema,
@@ -18,6 +19,9 @@ export default class User extends compose(
 
   @column()
   declare username: string
+
+  @column()
+  declare color: Colors
 
   @manyToMany(() => Party, {
     pivotTable: 'party_members',

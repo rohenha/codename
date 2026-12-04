@@ -8,7 +8,17 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class PartySchema extends BaseModel {
-  static $columns = ['adminId', 'createdAt', 'name', 'password', 'round', 'step', 'themes', 'updatedAt', 'uuid'] as const
+  static $columns = [
+    'adminId',
+    'createdAt',
+    'name',
+    'password',
+    'round',
+    'step',
+    'themes',
+    'updatedAt',
+    'uuid',
+  ] as const
   $columns = PartySchema.$columns
   @column()
   declare adminId: number | null
@@ -68,8 +78,10 @@ export class TeamMemberSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'password', 'updatedAt', 'username'] as const
+  static $columns = ['color', 'createdAt', 'id', 'password', 'updatedAt', 'username'] as const
   $columns = UserSchema.$columns
+  @column()
+  declare color: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
