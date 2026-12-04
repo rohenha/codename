@@ -1,0 +1,6 @@
+<button class="rounded-sm px-3 py-6 border text-center text-md font-semibold w-full" [class]="{
+  'bg-gray-400' : selected(),
+  'shadow' : !selected(),
+  'cursor-pointer hover:bg-black hover:text-white' : interactive(),
+  'bg-gray-100' : !interactive()
+}" (click)="onClick()">{{ word() }}</button>

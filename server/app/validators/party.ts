@@ -12,3 +12,7 @@ export const addUserPartyValidator = vine.create({
 export const removeUserPartyValidator = vine.create({
   userId: vine.number(),
 })
+
+export const updateWordValidator = vine.create({
+  word: vine.string(),
+})

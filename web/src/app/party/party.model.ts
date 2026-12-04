@@ -23,6 +23,7 @@ export interface Party {
   step: PartySteps
   roundNumber: number
   words?: string[]
+  userTurn: boolean
   wordsSelected?: string[]
   answers?: Record<string, string[]>
   wordsToDiscover?: {

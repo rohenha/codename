@@ -15,10 +15,9 @@ export default class PartyTransformer extends BaseTransformer<Party> {
     }
   }
 
-  toObject(isLeader: boolean = false) {
+  toObject(isLeader: boolean = false, userTurn: boolean = false) {
     const preloadedAdmin = this.resource.$preloaded.admin
     const preloadedTeams = this.resource.$preloaded.teams
-
     return {
       ...this.pick(this.resource, [
         'uuid',
@@ -44,11 +43,12 @@ export default class PartyTransformer extends BaseTransformer<Party> {
         preloadedTeams && Array.isArray(preloadedTeams)
           ? (preloadedTeams as Team[]).map((team) => new TeamTransformer(team).toObject())
           : [],
+      userTurn,
     }
   }
 
-  async toObjectAdmin(isLeader: boolean = false) {
-    const data = this.toObject(isLeader)
+  async toObjectAdmin(isLeader: boolean = false, userTurn: boolean = false) {
+    const data = this.toObject(isLeader, userTurn)
 
     const decryptedPassword = (await encryption.decrypt(this.resource.password)) as string
 

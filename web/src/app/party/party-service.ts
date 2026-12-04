@@ -338,6 +338,32 @@ export class PartyService {
     }))
   }
 
+  updateWordsSelection(word: string) {
+    const party = this.party()
+    if (!party) {
+      return new Observable((observable) => {
+        observable.error()
+      })
+    }
+    const baseUrl = environment.apiUrl
+    return this.httpClient.post<{ data: { status: string, message: string, step: PartySteps, wordsSelected: string[],  } }>(`${baseUrl}party/${party.uuid}/update-words-selection`, { word }).pipe(tap(async (response) => {
+      await this.party.update((currentParty: Party|undefined) => {
+        if (!currentParty) {
+          return currentParty
+        }
+        return {
+          ...currentParty,
+          step: response.data.step,
+          wordsSelected: response.data.wordsSelected,
+        }
+      })
+      return {
+        step: response.data.step,
+        wordsSelected: response.data.wordsSelected,
+      }
+    }))
+  }
+
   redirectByStep(party: Party, step?: PartySteps) {
     const { uuid, step : partyStep } = party
     if (step === partyStep) {
@@ -387,6 +413,9 @@ export class PartyService {
             this.router.navigateByUrl(`/party/${party.uuid}/round`)
           }
         })
+        break
+      case 'words_selected_updated':
+        this.getPartyRound().subscribe()
         break
       default:
         break

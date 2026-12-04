@@ -150,6 +150,17 @@ export default class Party extends PartySchema {
     }
   }
 
+  async userTurn(userId: number) {
+    const teams = this.teams
+    const teamUuid = this.teamUuid
+    const currentTeam = teams.find((team) => team.uuid === teamUuid)
+    if (!currentTeam) {
+      return false
+    }
+
+    return currentTeam.users.find((u: User) => u.id === userId) !== undefined
+  }
+
   isUserLeader(userId: number) {
     const leaders: number[] = []
     const teams = this.teams

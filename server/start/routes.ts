@@ -55,6 +55,9 @@ router
                 router.get('users', [controllers.Party, 'getUsers'])
                 router.get('step', [controllers.Party, 'getStep'])
                 router.get('round', [controllers.Party, 'getRound'])
+                router
+                  .post('update-words-selection', [controllers.Party, 'updateWordsSelection'])
+                  .use(middleware.userTeamParty())
                 // Controllers to party admin (for admin user party)
                 router
                   .group(() => {

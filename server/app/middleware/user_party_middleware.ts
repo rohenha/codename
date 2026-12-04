@@ -5,7 +5,7 @@ import type { NextFn } from '@adonisjs/core/types/http'
  * Auth middleware is used authenticate HTTP requests and deny
  * access to unauthenticated users.
  */
-export default class PartyMiddleware {
+export default class UserPartyMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
     const party = ctx.party
     const user = ctx.user

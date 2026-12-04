@@ -4,6 +4,7 @@ import {
   createPartyValidator,
   addUserPartyValidator,
   removeUserPartyValidator,
+  updateWordValidator,
 } from '#validators/party'
 import PartyTransformer from '#transformers/party_transformer'
 import encryption from '@adonisjs/core/services/encryption'
@@ -65,16 +66,17 @@ export default class PartyController {
     })
 
     const isLeader = party.isUserLeader(user.id)
+    const userTurn = await party.userTurn(user.id)
 
     if (party.adminId === user.id) {
-      const partyTransformed = await new PartyTransformer(party).toObjectAdmin(isLeader)
+      const partyTransformed = await new PartyTransformer(party).toObjectAdmin(isLeader, userTurn)
       return serialize({
         party: partyTransformed,
       })
     }
 
     return await serialize({
-      party: new PartyTransformer(party).toObject(isLeader),
+      party: new PartyTransformer(party).toObject(isLeader, userTurn),
     })
   }
 
@@ -175,19 +177,15 @@ export default class PartyController {
     const { users, step } = party
     if (step !== 'draft') {
       return response.status(500).json({
-        error: {
-          code: 'PARTY_ALREADY_INITIALIZED',
-          message: 'Party already initialized',
-        },
+        code: 'PARTY_ALREADY_INITIALIZED',
+        message: 'Party already initialized',
       })
     }
 
     if (users.length < 4) {
       return response.status(500).json({
-        error: {
-          code: 'NOT_ENOUGH_PLAYER',
-          message: 'You need at least 4 players to start party',
-        },
+        code: 'NOT_ENOUGH_PLAYER',
+        message: 'You need at least 4 players to start party',
       })
     }
     const teamRed = await Team.create({
@@ -267,12 +265,51 @@ export default class PartyController {
     })
   }
 
-  getRound({ serialize, party }: HttpContext) {
+  async getRound({ serialize, party, user }: HttpContext) {
+    await party.load('teams', (teamQuery) => {
+      teamQuery.preload('users')
+    })
+    const isLeader = party.isUserLeader(user.id)
     return serialize({
       step: party.step,
       words: party.words,
       wordsSelected: party.wordsSelected,
       answers: party.answers,
+      wordsToDiscover: isLeader ? party.wordsToDiscover : {},
+      userTurn: party.userTurn(user.id),
+    })
+  }
+
+  // async store({ request, auth, serialize, response }: HttpContext) {
+  async updateWordsSelection({ serialize, party, request, response }: HttpContext) {
+    const { word } = await request.validateUsing(updateWordValidator)
+    if (!party.words.includes(word)) {
+      return response.status(500).json({
+        code: 'WORD_DOES_NOT_EXISTS',
+        message: 'Word does not exists in party round',
+      })
+    }
+
+    const wordsSelected = party.wordsSelected
+
+    if (!wordsSelected.includes(word)) {
+      wordsSelected.push(word)
+    } else {
+      const wordIndex = wordsSelected.indexOf(word)
+      wordsSelected.splice(wordIndex, 1)
+    }
+
+    party.wordsSelected = wordsSelected
+    await party.save()
+
+    transmit.broadcast(`party/${party.uuid}`, {
+      status: SseParty.WORDS_SELECTED_UPDATED,
+      message: `Party is ready`,
+      step: party.step,
+    })
+
+    return serialize({
+      wordsSelected,
     })
   }
 }

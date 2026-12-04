@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { PartyService } from '../party-service';
 import { SseService } from '@/sse/sse-service';
 import { Router } from '@angular/router';
@@ -23,12 +23,6 @@ export class PartyTeams {
   router = inject(Router)
   authService = inject(AuthService)
   protected readonly sonner = inject(ZardSonnerService);
-
-  // isUserAdmin = computed(() => {
-  //   const user = this.authService.currentUser();
-  //   const party = this.partyService.party();
-  //   return Boolean(party && user && user.id === party.adminId);
-  // });
 
   startParty() {
     this.partyService.startParty().subscribe()
