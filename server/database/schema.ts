@@ -6,12 +6,15 @@
 
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
+import { WordsToDiscover } from '#types/models'
 
 export class PartySchema extends BaseModel {
-  static $columns = ['adminId', 'createdAt', 'name', 'password', 'roundNumber', 'step', 'teamUuid', 'themes', 'updatedAt', 'uuid', 'words', 'wordsSelected', 'wordsToDiscover'] as const
+  static $columns = ['adminId', 'anwsers', 'createdAt', 'name', 'password', 'roundNumber', 'step', 'teamUuid', 'themes', 'updatedAt', 'uuid', 'words', 'wordsSelected', 'wordsToDiscover'] as const
   $columns = PartySchema.$columns
   @column()
   declare adminId: number | null
+  @column()
+  declare anwsers: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column()
@@ -24,18 +27,30 @@ export class PartySchema extends BaseModel {
   declare step: string
   @column()
   declare teamUuid: string | null
-  @column()
-  declare themes: string
+  @column({
+    prepare: (value) => JSON.stringify(value),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
+  declare themes: string[]
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column({ isPrimary: true })
   declare uuid: string
-  @column()
+  @column({
+    prepare: (value) => JSON.stringify(value),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
   declare words: string[]
-  @column()
+  @column({
+    prepare: (value) => JSON.stringify(value),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
   declare wordsSelected: string[]
-  @column()
-  declare wordsToDiscover: Record<string, unknown>
+  @column({
+    prepare: (value) => JSON.stringify(value),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
+  declare wordsToDiscover: WordsToDiscover
 }
 
 export class PartyMemberSchema extends BaseModel {

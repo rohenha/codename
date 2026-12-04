@@ -9,15 +9,18 @@ export default class extends BaseSchema {
       table.json('words').notNullable().defaultTo('[]')
       table.json('words_to_discover').notNullable().defaultTo('{}')
       table.json('words_selected').notNullable().defaultTo('[]')
+      table.json('anwsers').notNullable().defaultTo('{}')
     })
   }
 
   async down() {
     this.schema.alterTable(this.tableName, (table) => {
+      table.dropForeign(['team_uuid'])
       table.dropColumn('team_uuid')
       table.dropColumn('words')
       table.dropColumn('words_to_discover')
       table.dropColumn('words_selected')
+      table.dropColumn('anwsers')
     })
   }
 }

@@ -20,6 +20,7 @@ export default class extends BaseSchema {
 
   async down() {
     this.schema.alterTable(this.tableName, (table) => {
+      table.dropForeign(['leader_id'])
       table.dropColumn('leader_id')
       table.dropColumn('points')
       table.dropColumn('color')

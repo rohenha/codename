@@ -17,8 +17,8 @@ export default class User extends compose(
 ) {
   static $computed = ['initials']
 
-  @column()
-  declare username: string
+  // @column()
+  // declare username: string
 
   @column()
   declare color: Colors
@@ -43,9 +43,8 @@ export default class User extends compose(
   declare teams: ManyToMany<typeof Team>
 
   /**
-   * Retourne l'équipe de l'utilisateur dans la partie donnée.
-   * Retourne null si l'utilisateur n'est dans aucune équipe de cette partie
-   * (il doit patienter son tour).
+   * Return user team from party
+   * Return null if user is not in party team
    */
   async teamInParty(partyUuid: string): Promise<Team | null> {
     return await Team.query()
@@ -55,10 +54,6 @@ export default class User extends compose(
       })
       .first()
   }
-
-  // initials() {
-  //   return this.username.slice(0, 2).toUpperCase()
-  // }
 
   @computed()
   get initials() {

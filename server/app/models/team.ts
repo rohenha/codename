@@ -1,7 +1,6 @@
 import { TeamSchema } from '#database/schema'
 import { beforeCreate, belongsTo, column, manyToMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
-import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
 import User from './user.ts'
 import Party from './party.ts'
@@ -13,17 +12,17 @@ export default class Team extends TeamSchema {
     team.uuid = randomUUID()
   }
 
-  @column({ isPrimary: true })
-  declare uuid: string
+  // @column({ isPrimary: true })
+  // declare uuid: string
 
-  @column()
-  declare name: string
+  // @column()
+  // declare name: string
 
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  // @column.dateTime({ autoCreate: true })
+  // declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
+  // @column.dateTime({ autoCreate: true, autoUpdate: true })
+  // declare updatedAt: DateTime | null
 
   @manyToMany(() => User, {
     pivotTable: 'team_members',
@@ -40,14 +39,14 @@ export default class Team extends TeamSchema {
   })
   declare party: BelongsTo<typeof Party>
 
-  @column()
-  declare points: number
+  // @column()
+  // declare points: number
 
   @column()
   declare color: TeamColor
 
-  @column({ columnName: 'leader_id' })
-  declare leaderId: number | null
+  // @column({ columnName: 'leader_id' })
+  // declare leaderId: number | null
 
   @belongsTo(() => User, {
     foreignKey: 'leaderId',
