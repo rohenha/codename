@@ -1,6 +1,11 @@
-<button class="rounded-sm px-3 py-6 border text-center text-md font-semibold w-full" [class]="{
-  'bg-gray-400' : selected(),
-  'shadow' : !selected(),
-  'cursor-pointer hover:bg-black hover:text-white' : interactive(),
-  'bg-gray-100' : !interactive()
+@let btnVariant = variant();
+<button class="rounded-sm px-3 py-6 border text-center text-md font-semibold w-full" [ngClass]="{
+  'outline-2 outline-offset-2 outline-black opacity-50': selected(),
+  'bg-red-400': btnVariant === 'red',
+  'bg-blue-400': btnVariant === 'blue',
+  'bg-black text-white': btnVariant === 'exclude',
+  'shadow': !selected(),
+  'cursor-pointer': interactive(),
+  'hover:bg-black': interactive(),
+  'hover:text-white': interactive(),
 }" (click)="onClick()">{{ word() }}</button>

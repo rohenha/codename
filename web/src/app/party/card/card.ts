@@ -1,9 +1,10 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { PartyService } from '@/party/party-service';
+import { NgClass } from '@angular/common';
 
 @Component({
   selector: 'app-party-card',
-  imports: [],
+  imports: [NgClass],
   templateUrl: './card.html',
   styleUrl: './card.css',
 })
@@ -24,6 +25,29 @@ export class Card {
       return false
     }
     return party.userTurn
+  })
+
+  variant = computed(() => {
+    const party = this.partyService.party()
+    const word = this.word()
+    if (!party) {
+      return 'neutral'
+    }
+    if (!party.wordsToDiscover) {
+      return 'neutral'
+    }
+    let id = 'neutral'
+    Object.keys(party.wordsToDiscover).forEach((key) => {
+      if (party.wordsToDiscover![key].includes(word)) {
+        id = key
+      }
+    });
+
+    if (id === 'exclude') {
+      return 'exclude'
+    }
+    // console.log(id, word, party.wordsToDiscover)
+    return party.teams?.find((team) => team.uuid === id)?.color ?? 'neutral'
   })
 
   onClick() {

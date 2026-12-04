@@ -71,11 +71,14 @@ export default class PartyController {
     if (party.adminId === user.id) {
       const partyTransformed = await new PartyTransformer(party).toObjectAdmin(isLeader, userTurn)
       return serialize({
+        isLeader,
         party: partyTransformed,
       })
     }
 
     return await serialize({
+      isLeader,
+      userId: user.id,
       party: new PartyTransformer(party).toObject(isLeader, userTurn),
     })
   }
@@ -244,7 +247,16 @@ export default class PartyController {
     party.wordsToDiscover = toDiscover
     party.wordsSelected = []
     party.answers = answers
-    await party.save()
+    const promises: (() => Promise<Party | Team>)[] = [party.save]
+
+    party.teams.forEach((team) => {
+      const userId = Math.round(Math.random() * (team.users.length - 1))
+      team.leaderId = team.users[userId].id
+      promises.push(team.save)
+    })
+
+    await Promise.all(promises)
+    // await party.save()
 
     const isLeader = party.isUserLeader(user.id)
 

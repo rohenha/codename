@@ -20,7 +20,6 @@
         <div class="grid grid-cols-5 gap-3">
           @for (word of party.words; track word) {
             <app-party-card [word]="word" />
-            <!-- <button class="rounded-sm px-3 py-6 border text-center text-md font-semibold" [class]="party.wordsSelected?.includes(word) ? 'bg-gray-400' :  'shadow cursor-pointer hover:bg-black hover:text-white'">{{ word }}</button> -->
           }
         </div>
       </div>
