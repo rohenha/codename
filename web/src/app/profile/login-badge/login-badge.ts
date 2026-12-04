@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-login-badge',
@@ -6,4 +6,6 @@ import { Component } from '@angular/core';
   templateUrl: './login-badge.html',
   styleUrl: './login-badge.css',
 })
-export class LoginBadge {}
+export class LoginBadge {
+  active = input(false)
+}

@@ -12,7 +12,7 @@ import { lucideUser, lucideUserStar } from '@ng-icons/lucide';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideAppInitializer(() => firstValueFrom(inject(AuthService).loadCurrentUser())),
+    provideAppInitializer(async () => firstValueFrom(inject(AuthService).loadCurrentUser())),
     provideHttpClient(withInterceptors([authInterceptor])),
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),

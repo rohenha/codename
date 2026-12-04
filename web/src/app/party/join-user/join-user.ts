@@ -1,10 +1,10 @@
 import { ZardInputComponent } from '@/shared/components/input';
 import { ZardFieldImports } from '@/shared/components/field/field.imports';
-import { Component, computed, effect, inject, input, resource, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ZardCardComponent, ZardCardHeaderComponent, ZardCardContentComponent } from '@/shared/components/card';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardSelectImports } from '@/shared/components/select/select.imports'
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { delayLoading } from '@/tools/events';
 import { PartyService } from '@/party/party-service';
@@ -13,7 +13,8 @@ import { ZardSpinnerComponent } from '@/shared/components/spinner';
 import { getErrors } from '@/tools/form';
 import { Party } from '@/party/party.model';
 import { AuthService } from '@/auth/auth-service';
-import { firstValueFrom } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+// import { firstValueFrom } from 'rxjs';
 @Component({
   selector: 'app-join-form',
   imports: [ZardSpinnerComponent, ZardInputComponent, ZardFieldImports, ZardCardComponent, ZardCardHeaderComponent, ZardCardContentComponent, ZardButtonComponent, ZardSelectImports, RouterLink, ReactiveFormsModule],
@@ -21,21 +22,23 @@ import { firstValueFrom } from 'rxjs';
   styleUrl: './join-user.css',
 })
 export class JoinUser {
-  partyId = input.required<string>()
   loadingJoin = signal<boolean>(false)
   router = inject(Router)
   protected readonly sonner = inject(ZardSonnerService)
   partyService = inject(PartyService)
   authService = inject(AuthService)
   errors = signal<Record<string, string[]>>({})
+  private route = inject(ActivatedRoute);
+  private data = toSignal(this.route.data, {requireSync: true});
+  party = computed(() => this.data()['party'] as Party);
 
-  partyResource = resource<Party, string>({
-    params: () => this.partyId(),
-    loader: async ({ params }) => firstValueFrom(this.partyService.getParty(params)),
-  });
+  // partyResource = resource<Party, string>({
+  //   params: () => this.partyId(),
+  //   loader: async ({ params }) => firstValueFrom(this.partyService.getJoinParty(params)),
+  // });
 
-  party = computed(() => this.partyResource.value());
-  loading = this.partyResource.isLoading;
+  // party = computed(() => this.partyResource.value());
+  // loading = this.partyResource.isLoading;
 
   form = new FormGroup({
     password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8), Validators.maxLength(8)]})
@@ -47,12 +50,12 @@ export class JoinUser {
     if (password) {
       this.form.setValue({ password })
     }
-    effect(() => {
-      const err = this.partyResource.error();
-      if (err) {
-        this.sonner.error('Party does not exist');
-      }
-    });
+    // effect(() => {
+    //   const err = this.partyResource.error();
+    //   if (err) {
+    //     this.sonner.error('Party does not exist');
+    //   }
+    // });
   }
 
   onSubmit() {

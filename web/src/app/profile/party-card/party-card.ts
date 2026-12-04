@@ -1,8 +1,9 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardBadgeComponent } from '@/shared/components/badge';
 import { Party } from '@/party/party.model';
+import { AuthService } from '@/auth/auth-service';
 
 @Component({
   selector: 'app-party-card',
@@ -12,4 +13,10 @@ import { Party } from '@/party/party.model';
 })
 export class PartyCard {
   party = input.required<Party>()
+  authService = inject(AuthService)
+  isPartyAdmin = computed(() => {
+    const party = this.party()
+    const currentUser = this.authService.currentUser()
+    return party.adminId === currentUser?.id
+  })
 }

@@ -1,12 +1,16 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
 import { ZardSonnerComponent } from '@/shared/components/sonner/sonner.component';
 import { Header } from './nav/header/header';
 import { Footer } from './nav/footer/footer';
+import { ZardSpinnerComponent } from './shared/components/spinner';
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ZardSonnerComponent, Header, Footer],
+  imports: [RouterOutlet, ZardSonnerComponent, Header, Footer, ZardSpinnerComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App {}
+export class App {
+  private router = inject(Router);
+  isNavigating = computed(() => !!this.router.currentNavigation());
+}

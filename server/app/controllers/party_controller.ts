@@ -1,0 +1,264 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import { themes } from '#themes/themes'
+import { type Theme } from '#themes/theme.model'
+import Party from '#models/party'
+import {
+  createPartyValidator,
+  addUserPartyValidator,
+  removeUserPartyValidator,
+} from '#validators/party'
+import PartyTransformer from '#transformers/party_transformer'
+import encryption from '@adonisjs/core/services/encryption'
+import transmit from '@adonisjs/transmit/services/main'
+import { SseParty } from '#enums/sse'
+import { shuffle } from 'shuffly'
+import { PartySteps } from '#enums/party_steps'
+import Team from '#models/team'
+import TeamTransformer from '#transformers/team_transformer'
+import UserTransformer from '#transformers/user_transformer'
+import type User from '#models/user'
+
+export default class PartyController {
+  async roundGeneration({ response }: HttpContext) {
+    const fromThemes = ['cinema', 'sport', 'history']
+    const wordsNbr = 25
+    const themesWords = themes.reduce((acc: String[], theme: Theme) => {
+      if (fromThemes.includes(theme.id)) {
+        acc = [...acc, ...theme.words]
+      }
+      return acc
+    }, [])
+    const filteredWords = themesWords.sort(() => Math.random() - 0.5).slice(0, wordsNbr)
+    return response.json({
+      data: filteredWords,
+    })
+  }
+
+  async store({ request, auth, serialize, response }: HttpContext) {
+    const { name, themes: themesArray } = await request.validateUsing(createPartyValidator)
+    const user = await auth.getUserOrFail()
+    const party = await Party.create({ name, themes: themesArray.join(','), adminId: user.id })
+    await party.related('users').attach([user.id])
+
+    await party.load('users')
+
+    const partyResponse = await serialize({
+      party: new PartyTransformer(party).toObject(),
+    })
+
+    const decryptedPassword = (await encryption.decrypt(party.password)) as string
+
+    type SerializablePartyResponse = Awaited<ReturnType<typeof serialize>> & {
+      data: {
+        party: {
+          password?: string
+        }
+      }
+    }
+
+    const adminResponse = partyResponse as SerializablePartyResponse
+    adminResponse.data.party.password = decryptedPassword
+    return response.json(adminResponse)
+  }
+
+  async delete({ response, serialize, party }: HttpContext) {
+    try {
+      await party.delete()
+
+      return serialize({
+        message: 'ok',
+      })
+    } catch (e) {
+      return response.status(500).json({
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'You are not allowed to remove user',
+      })
+    }
+  }
+
+  async show({ serialize, response, party, user }: HttpContext) {
+    await party.load('teams', (teamQuery) => {
+      teamQuery.preload('users')
+    })
+
+    const partyResponse = await serialize({
+      party: new PartyTransformer(party).toObject(),
+    })
+
+    if (party.adminId === user.id) {
+      const decryptedPassword = (await encryption.decrypt(party.password)) as string
+
+      type SerializablePartyResponse = Awaited<ReturnType<typeof serialize>> & {
+        data: {
+          party: {
+            password?: string
+          }
+        }
+      }
+
+      const adminResponse = partyResponse as SerializablePartyResponse
+      adminResponse.data.party.password = decryptedPassword
+      return response.json(adminResponse)
+    }
+
+    return partyResponse
+  }
+
+  async join({ serialize, party }: HttpContext) {
+    await party.load('admin')
+    return serialize({
+      party: new PartyTransformer(party).transformLight(),
+    })
+  }
+
+  async addUser({ params, serialize, request, response, party, user }: HttpContext) {
+    const { password } = await request.validateUsing(addUserPartyValidator)
+    const partyId = params.partyId
+
+    await party.load('users')
+
+    const existsUserInParty = party.users.find((partyUser) => user.id === partyUser.id)
+    const decryptedPassword = (await encryption.decrypt(party.password)) as string
+
+    if (decryptedPassword !== password) {
+      return response.status(403).json({
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'incorrect password',
+      })
+    }
+
+    if (existsUserInParty) {
+      return response.status(403).json({
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'User already exists in party',
+      })
+    }
+
+    await party.related('users').attach([user.id])
+
+    await party.load('users')
+
+    transmit.broadcast(`party/${partyId}`, {
+      status: SseParty.USER_ADDED,
+      message: `User ${user.username} has been added`,
+    })
+
+    return serialize({
+      party: new PartyTransformer(party).toObject(),
+    })
+  }
+
+  async removeUser({ response, serialize, request, party, user }: HttpContext) {
+    const { userId } = await request.validateUsing(removeUserPartyValidator)
+    if (party.adminId !== user.id && user.id !== userId) {
+      return response.status(500).json({
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'You are not allowed to remove user',
+      })
+    }
+    try {
+      await party.related('users').detach([userId])
+      await party.load('users')
+      transmit.broadcast(`party/${party.uuid}`, {
+        status: SseParty.USER_REMOVED,
+        message: `User ${userId} has been removed`,
+      })
+
+      return serialize({
+        users: party.users.map((partyUser: User) =>
+          new UserTransformer(partyUser).transformLight()
+        ),
+      })
+    } catch (e) {
+      return response.status(500).json({
+        code: 'PARTY_ACCESS_DENIED',
+        message: 'Error when trying to detach user',
+      })
+    }
+  }
+
+  async getUsers({ party, serialize }: HttpContext) {
+    return serialize({
+      users: party.users.map((partyUser: User) => new UserTransformer(partyUser).transformLight()),
+    })
+  }
+
+  async getStep({ party, serialize }: HttpContext) {
+    return serialize({
+      step: party.step,
+    })
+  }
+
+  async initParty({ response, party, serialize }: HttpContext) {
+    const { users, step } = party
+    if (step !== 'draft') {
+      return response.status(500).json({
+        error: {
+          code: 'PARTY_ALREADY_INITIALIZED',
+          message: 'Party already initialized',
+        },
+      })
+    }
+
+    if (users.length < 4) {
+      return response.status(500).json({
+        error: {
+          code: 'NOT_ENOUGH_PLAYER',
+          message: 'You need at least 4 players to start party',
+        },
+      })
+    }
+    const teamRed = await Team.create({
+      name: 'Team Red',
+      partyUuid: party.uuid,
+    })
+    const teamBlue = await Team.create({
+      name: 'Team Blue',
+      partyUuid: party.uuid,
+    })
+
+    party.step = PartySteps.TEAMS
+
+    await party.save()
+
+    const team1 = Math.round(users.length / 2)
+
+    const usersShuffled = shuffle(users)
+    const actions: Promise<void>[] = []
+    usersShuffled.forEach((user, index) => {
+      if (index < team1) {
+        actions.push(teamRed.related('users').attach([user.id]))
+      } else {
+        actions.push(teamBlue.related('users').attach([user.id]))
+      }
+    })
+
+    await Promise.all(actions)
+
+    await teamRed.load('users')
+    await teamBlue.load('users')
+
+    const teams = [teamRed, teamBlue]
+
+    transmit.broadcast(`party/${party.uuid}`, {
+      status: SseParty.TEAMS_READY,
+      message: `Party is ready`,
+      step: party.step,
+    })
+
+    return serialize({
+      status: SseParty.TEAMS_READY,
+      message: `Party is ready`,
+      step: party.step,
+      teams: teams.map((team: Team) => new TeamTransformer(team).toObject()),
+    })
+  }
+
+  async getTeams({ serialize, party }: HttpContext) {
+    const teams = await Team.query().where('partyUuid', party.uuid).preload('users')
+    return serialize({
+      step: party.step,
+      teams: teams.map((team: Team) => new TeamTransformer(team).toObject()),
+    })
+  }
+}

@@ -1,4 +1,7 @@
 <app-header/>
+@if (isNavigating()) {
+  <z-spinner/>
+}
 <router-outlet />
 <app-footer/>
 <z-sonner/>
