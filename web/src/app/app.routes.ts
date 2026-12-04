@@ -18,19 +18,19 @@ export const routes: Routes = [
     resolve: {
       party: partyResolver,
     },
-    children: [
-      {
-        path: 'teams',
-        loadComponent: () => import('@/party/party-teams/party-teams').then((m) => m.PartyTeams),
-        // canActivate: [authGuardGuard],
-        data: {
-          step: PartySteps.TEAMS
-        },
-        // resolve: {
-        //   party: partyResolver,
-        // }
-      },
-    ]
+    // children: [
+    // ]
+  },
+  {
+    path: 'party/:partyId/teams',
+    loadComponent: () => import('@/party/party-teams/party-teams').then((m) => m.PartyTeams),
+    // canActivate: [authGuardGuard],
+    data: {
+      step: PartySteps.TEAMS
+    },
+    resolve: {
+      party: partyResolver,
+    }
   },
   {
     path: 'party/:partyId/join',

@@ -52,7 +52,8 @@ router
                 // Controllers to party lifecycle (for users added in party)
                 router.get('', [controllers.Party, 'show'])
                 router.get('teams', [controllers.Party, 'getTeams'])
-                router.get('users', [controllers.Party, 'getPartyUsers'])
+                router.get('users', [controllers.Party, 'getUsers'])
+                router.get('step', [controllers.Party, 'getStep'])
                 // Controllers to party admin (for admin user party)
                 router
                   .group(() => {

@@ -177,13 +177,19 @@ export default class PartyController {
     }
   }
 
-  async getPartyUsers({ party, serialize }: HttpContext) {
+  async getUsers({ party, serialize }: HttpContext) {
     return serialize({
       users: party.users.map((partyUser: User) => new UserTransformer(partyUser).transformLight()),
     })
   }
 
-  async initParty({ response, party }: HttpContext) {
+  async getStep({ party, serialize }: HttpContext) {
+    return serialize({
+      step: party.step,
+    })
+  }
+
+  async initParty({ response, party, serialize }: HttpContext) {
     const { users, step } = party
     if (step !== 'draft') {
       return response.status(500).json({
@@ -228,21 +234,31 @@ export default class PartyController {
     })
 
     await Promise.all(actions)
-    transmit.broadcast(`party/${party.uuid}/steps`, {
-      status: SseParty.PARTY_READY,
+
+    await teamRed.load('users')
+    await teamBlue.load('users')
+
+    const teams = [teamRed, teamBlue]
+
+    transmit.broadcast(`party/${party.uuid}`, {
+      status: SseParty.TEAMS_READY,
       message: `Party is ready`,
+      step: party.step,
     })
 
-    return response.json({
-      status: SseParty.PARTY_READY,
+    return serialize({
+      status: SseParty.TEAMS_READY,
       message: `Party is ready`,
+      step: party.step,
+      teams: teams.map((team: Team) => new TeamTransformer(team).toObject()),
     })
   }
 
   async getTeams({ serialize, party }: HttpContext) {
     const teams = await Team.query().where('partyUuid', party.uuid).preload('users')
     return serialize({
-      teams: teams.map((team: Team) => TeamTransformer.transform(team)),
+      step: party.step,
+      teams: teams.map((team: Team) => new TeamTransformer(team).toObject()),
     })
   }
 }

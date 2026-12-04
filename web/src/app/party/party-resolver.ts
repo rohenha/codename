@@ -19,3 +19,13 @@ export const partyJoinResolver: ResolveFn<Party> = (
   const partyId = route.paramMap.get('partyId') as string
   return partyService.getJoinParty(partyId)
 }
+
+// const findPartyId = (state: ActivatedRouteSnapshot): string | null => {
+//     let current: ActivatedRouteSnapshot | null = state;
+//     while (current) {
+//       const id = current.params['partyId'] ?? current.paramMap.get('partyId');
+//       if (id) return id;
+//       current = current.firstChild;
+//     }
+//     return null;
+//   }

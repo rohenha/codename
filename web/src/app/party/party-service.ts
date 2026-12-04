@@ -25,7 +25,7 @@ export class PartyService {
     .pipe(
       filter((event): event is ResolveEnd => event instanceof ResolveEnd)
     )
-    .subscribe((event) => {
+    .subscribe(async (event) => {
       if (event.urlAfterRedirects === this.lastHandledUrl) {
         return;
       }
@@ -52,9 +52,9 @@ export class PartyService {
 
       const routeStep = snapshot.data['step'] as PartySteps;   // statique
       // rediriger selon le step
+      await this.sseService.partySubscription(partyId, this.onBroadcast.bind(this))
       this.redirectByStep(party, routeStep);
 
-      this.sseService.partySubscription(partyId, this.onBroadcast.bind(this))
     });
   }
 
@@ -167,7 +167,43 @@ export class PartyService {
       })
     }
     const baseUrl = environment.apiUrl
-    return this.httpClient.post<{ data: { party: Party } }>(`${baseUrl}party/${party.uuid}/init-party`, {})
+    return this.httpClient.post<{ data: { status: string, message: string, step: PartySteps, teams: Team[] } }>(`${baseUrl}party/${party.uuid}/init-party`, {}).pipe(tap(async (response) => {
+      await this.party.update((currentParty: Party|undefined) => {
+        if (!currentParty) {
+          return currentParty
+        }
+        return { ...currentParty, step: response.data.step, teams: response.data.teams }
+      })
+      this.router.navigateByUrl(`/party/${party.uuid}/teams`)
+    }))
+  }
+
+  getPartyStep(partyId: string) {
+    const party = this.party()
+    if (!party) {
+      return new Observable((observable) => {
+        observable.error()
+      })
+    }
+    const baseUrl = environment.apiUrl
+    return this.httpClient.get<{ data: { step: PartySteps } }>(`${baseUrl}party/${partyId}/step`).pipe(
+      map((response) => {
+        this.party.update((currentParty: Party|undefined) => {
+          if (!currentParty) {
+            return currentParty
+          }
+          return { ...currentParty, step: response.data.step }
+        })
+        return response.data.step
+      }),
+      catchError((err: HttpErrorResponse) => {
+        if (err.status === 403) {
+          this.sonner.error('You are not allowed to show this party');
+          this.router.navigateByUrl('/')
+        }
+        return throwError(() => new Error(err.message));
+      })
+    )
   }
 
   getPartyTeams(partyId: string) {
@@ -178,13 +214,13 @@ export class PartyService {
       })
     }
     const baseUrl = environment.apiUrl
-    return this.httpClient.get<{ data: { teams: Team[] } }>(`${baseUrl}party/${partyId}/teams`).pipe(
+    return this.httpClient.get<{ data: { teams: Team[], step: PartySteps } }>(`${baseUrl}party/${partyId}/teams`).pipe(
       map((response) => {
         this.party.update((currentParty: Party|undefined) => {
           if (!currentParty) {
             return currentParty
           }
-          return { ...currentParty, teams: response.data.teams }
+          return { ...currentParty, teams: response.data.teams, step: response.data.step }
         })
         return response.data.teams
       }),
@@ -232,17 +268,19 @@ export class PartyService {
 
   redirectByStep(party: Party, step?: PartySteps) {
     const { uuid, step : partyStep } = party
-
+    console.log(step, partyStep)
     if (step === partyStep) {
       return
     }
 
     switch (partyStep) {
       case PartySteps.DRAFT:
+        console.log('draft')
         this.router.navigateByUrl(`party/${uuid}`)
         break;
 
       case PartySteps.TEAMS:
+        console.log('teams')
         this.router.navigateByUrl(`party/${uuid}/teams`)
         break;
 
@@ -251,12 +289,12 @@ export class PartyService {
     }
   }
 
-  onBroadcast(data: { status: string, message: string }) {
+  onBroadcast(data: { status: string, message: string, step?: string }) {
     const party = this.party()
     if (!party) {
       return
     }
-    console.log(data.status)
+    console.log('status :' + data.status)
     switch (data.status) {
       case 'user_added':
         this.getPartyUsers(party?.uuid).subscribe()
@@ -264,8 +302,19 @@ export class PartyService {
       case 'user_removed':
         this.getPartyUsers(party?.uuid).subscribe()
         break
-      case 'start_party':
-        this.router.navigateByUrl(`/party/${party.uuid}/teams`)
+      case 'teams_ready':
+        this.getPartyTeams(party?.uuid).subscribe({
+          next: () => {
+            this.router.navigateByUrl(`/party/${party.uuid}/teams`)
+          }
+        })
+        break
+      case 'party_ready':
+        this.getPartyStep(party?.uuid).subscribe({
+          next: () => {
+            this.router.navigateByUrl(`/party/${party.uuid}/round`)
+          }
+        })
         break
       default:
         break
