@@ -32,7 +32,7 @@ export default class PartyTransformer extends BaseTransformer<Party> {
         'updatedAt',
         'users',
         'step',
-        'round',
+        'roundNumber',
       ]),
       themes: this.resource.themesList?.map((theme: string) => themesMap[theme]),
       admin:

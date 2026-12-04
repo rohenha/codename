@@ -42,6 +42,20 @@ export default class User extends compose(
   })
   declare teams: ManyToMany<typeof Team>
 
+  /**
+   * Retourne l'équipe de l'utilisateur dans la partie donnée.
+   * Retourne null si l'utilisateur n'est dans aucune équipe de cette partie
+   * (il doit patienter son tour).
+   */
+  async teamInParty(partyUuid: string): Promise<Team | null> {
+    return await Team.query()
+      .where('partyUuid', partyUuid)
+      .whereHas('users', (usersQuery) => {
+        usersQuery.where('id', this.id)
+      })
+      .first()
+  }
+
   // initials() {
   //   return this.username.slice(0, 2).toUpperCase()
   // }

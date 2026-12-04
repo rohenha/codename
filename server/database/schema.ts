@@ -8,36 +8,34 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class PartySchema extends BaseModel {
-  static $columns = [
-    'adminId',
-    'createdAt',
-    'name',
-    'password',
-    'round',
-    'step',
-    'themes',
-    'updatedAt',
-    'uuid',
-  ] as const
+  static $columns = ['adminId', 'createdAt', 'name', 'password', 'roundNumber', 'step', 'teamUuid', 'themes', 'updatedAt', 'uuid', 'words', 'wordsSelected', 'wordsToDiscover'] as const
   $columns = PartySchema.$columns
   @column()
   declare adminId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column()
-  declare name: string | null
+  declare name: string
   @column({ serializeAs: null })
-  declare password: string | null
+  declare password: string
   @column()
-  declare round: number | null
+  declare roundNumber: number
   @column()
   declare step: string
   @column()
-  declare themes: string | null
+  declare teamUuid: string | null
+  @column()
+  declare themes: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column({ isPrimary: true })
   declare uuid: string
+  @column()
+  declare words: string[]
+  @column()
+  declare wordsSelected: string[]
+  @column()
+  declare wordsToDiscover: Record<string, unknown>
 }
 
 export class PartyMemberSchema extends BaseModel {
@@ -52,14 +50,20 @@ export class PartyMemberSchema extends BaseModel {
 }
 
 export class TeamSchema extends BaseModel {
-  static $columns = ['createdAt', 'name', 'partyUuid', 'updatedAt', 'uuid'] as const
+  static $columns = ['color', 'createdAt', 'leaderId', 'name', 'partyUuid', 'points', 'updatedAt', 'uuid'] as const
   $columns = TeamSchema.$columns
+  @column()
+  declare color: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column()
+  declare leaderId: number | null
   @column()
   declare name: string
   @column()
   declare partyUuid: string
+  @column()
+  declare points: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column({ isPrimary: true })

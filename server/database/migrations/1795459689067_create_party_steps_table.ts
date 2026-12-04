@@ -7,14 +7,14 @@ export default class extends BaseSchema {
   async up() {
     this.schema.alterTable(this.tableName, (table) => {
       table.enum('step', Object.values(PartySteps)).defaultTo('draft').notNullable()
-      table.integer('round').defaultTo(1)
+      table.integer('round_number').defaultTo(1).notNullable()
     })
   }
 
   async down() {
     this.schema.alterTable(this.tableName, (table) => {
       table.dropColumn('step')
-      table.dropColumn('round')
+      table.dropColumn('round_number')
     })
   }
 }

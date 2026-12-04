@@ -5,3 +5,8 @@ export enum Colors {
   YELLOW = 'yellow',
   PURPLE = 'purple',
 }
+
+export enum TeamColor {
+  RED = 'red',
+  BLUE = 'blue',
+}

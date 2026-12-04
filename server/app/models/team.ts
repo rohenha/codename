@@ -5,6 +5,7 @@ import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
 import User from './user.ts'
 import Party from './party.ts'
+import { TeamColor } from '#enums/colors'
 
 export default class Team extends TeamSchema {
   @beforeCreate()
@@ -38,6 +39,20 @@ export default class Team extends TeamSchema {
     foreignKey: 'partyUuid',
   })
   declare party: BelongsTo<typeof Party>
+
+  @column()
+  declare points: number
+
+  @column()
+  declare color: TeamColor
+
+  @column({ columnName: 'leader_id' })
+  declare leaderId: number | null
+
+  @belongsTo(() => User, {
+    foreignKey: 'leaderId',
+  })
+  declare leader: BelongsTo<typeof User>
 }
 
 // table.uuid('uuid').primary().notNullable()

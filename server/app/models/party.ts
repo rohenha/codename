@@ -14,10 +14,15 @@ import { DateTime } from 'luxon'
 import User from '#models/user'
 import encryption from '@adonisjs/core/services/encryption'
 import { PartySteps } from '#enums/party_steps'
-import Team from './team.ts'
+import Team from '#models/team'
 
 const PARTY_PASSWORD_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 const PARTY_PASSWORD_LENGTH = 8
+
+export interface WordsToDiscover {
+  [teamUuid: string]: string[]
+  exclude: string[]
+}
 
 export default class Party extends PartySchema {
   static generatePartyPassword(length = PARTY_PASSWORD_LENGTH) {
@@ -59,21 +64,8 @@ export default class Party extends PartySchema {
   @column({ columnName: 'admin_id' })
   declare adminId: number | null
 
-  // @column({
-  //   prepare: (v: string[] | null) => (v && v.length ? v.join(',') : null),
-  //   consume: (v: string | null) => (v ? v.split(',') : []),
-  // })
-  // declare themes: string[]
-
-  // @column({
-  //   // modèle (string[]) → base (TEXT)
-  //   prepare: (value: string[] | null) => (value ? JSON.stringify(value) : null),
-  //   // base (TEXT) → modèle (string[])
-  //   consume: (value: string | null) => (value ? JSON.parse(value) : null),
-  // })
-  // declare public themes: string[] | null
   @column()
-  declare themes: string | null
+  declare themes: string
 
   public get themesList(): string[] | null {
     return this.themes ? this.themes.split(',') : null
@@ -82,7 +74,7 @@ export default class Party extends PartySchema {
 
   public set themesList(value: string[] | null) {
     // this.themes = value ? JSON.stringify(value) : null
-    this.themes = value ? value.join(',') : null
+    this.themes = value ? value.join(',') : ''
   }
 
   @column.dateTime({ autoCreate: true })
@@ -109,22 +101,29 @@ export default class Party extends PartySchema {
   @column()
   declare step: PartySteps
 
-  @column()
-  declare round: number
-
-  // @hasMany(() => Team, {
-  //   pivotTable: 'team_members',
-  //   localKey: 'id',
-  //   relatedKey: 'uuid',
-  //   pivotForeignKey: 'user_id',
-  //   pivotRelatedForeignKey: 'party_uuid',
-  // })
-  // declare parties: ManyToMany<typeof Party>
+  @column({ columnName: 'round_number' })
+  declare roundNumber: number
 
   @hasMany(() => Team, {
     foreignKey: 'partyUuid',
     localKey: 'uuid',
-    // onQuery: (query) => query.whereNull('deleted_at'),
   })
   declare teams: HasMany<typeof Team>
+
+  @column({ columnName: 'team_uuid' })
+  declare teamUuid: string | null
+
+  @column()
+  declare words: string[]
+
+  @column()
+  declare words_to_discover: WordsToDiscover
+
+  @column()
+  declare words_selected: string[]
+
+  @belongsTo(() => Team, {
+    foreignKey: 'teamUuid',
+  })
+  declare team: BelongsTo<typeof Team>
 }
