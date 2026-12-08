@@ -1,1 +1,7 @@
-<p>me works!</p>
+<main class="mx-auto flex min-h-screen max-w-3xl flex-col items-start justify-center gap-6 p-8">
+  <h1 class="text-4xl font-semibold">Hello {{ authService.currentUser()?.username }}</h1>
+  <div class="flex items-center gap-3">
+    <a z-button routerLink="/party/create">Create party</a>
+    <button z-button (click)="authService.logout()" zType="destructive">logout</button>
+  </div>
+</main>

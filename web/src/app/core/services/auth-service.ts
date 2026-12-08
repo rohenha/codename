@@ -1,8 +1,10 @@
 import { User } from '@/core/models/auth.model';
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, finalize, map, Observable, of, shareReplay, tap } from 'rxjs';
+import { catchError, finalize, map, Observable, of, shareReplay, Subscription, tap } from 'rxjs';
 import { environment } from '@env/environment';
+import { Router } from '@angular/router';
+import { ZardSonnerService } from '@/shared/components/sonner';
 
 @Injectable({
   providedIn: 'root',
@@ -12,6 +14,8 @@ export class AuthService {
   currentUser = signal<User | undefined>(undefined)
   loggedIn = computed(() => this.currentUser() !== undefined)
   private refreshRequest?: Observable<User>
+  router = inject(Router)
+  protected readonly sonner = inject(ZardSonnerService)
 
   /**
    * Loads the current player from the HttpOnly access cookie.
@@ -79,10 +83,15 @@ export class AuthService {
     return this.refreshRequest
   }
 
-  logout(): Observable<void> {
+  logout(): Subscription {
     const baseUrl = environment.apiUrl
     return this.httpClient.post<void>(`${baseUrl}account/logout`, {}).pipe(
       tap(() => this.currentUser.set(undefined))
-    )
+    ).subscribe({
+      next: () => {
+        this.sonner.success('Logout success')
+        this.router.navigateByUrl('/')
+      }
+    })
   }
 }

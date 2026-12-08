@@ -1,8 +1,7 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { AuthService } from '@/core/services/auth-service';
-import { ZardSonnerService } from '@/shared/components/sonner';
 import { ZardAvatarComponent } from '@/shared/components/avatar';
 
 @Component({
@@ -13,15 +12,13 @@ import { ZardAvatarComponent } from '@/shared/components/avatar';
 })
 export class Header {
   authService = inject(AuthService)
-  router = inject(Router)
-  protected readonly sonner = inject(ZardSonnerService)
 
-  logout() {
-    this.authService.logout().subscribe({
-      next: () => {
-        this.sonner.success('Logout success')
-        this.router.navigateByUrl('/')
-      }
-    })
-  }
+  // logout() {
+  //   this.authService.logout().subscribe({
+  //     next: () => {
+  //       this.sonner.success('Logout success')
+  //       this.router.navigateByUrl('/')
+  //     }
+  //   })
+  // }
 }
