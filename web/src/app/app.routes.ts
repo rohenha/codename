@@ -8,7 +8,7 @@ import { authGuard } from '@/core/guards/auth-guard';
 
 export const routes: Routes = [
   { path: '', children: showcaseRoutes },
-  { path: 'dashboard', loadComponent: () => import('@/features/dashboard/pages/dashboard/dashboard').then((m) => m.Dashboard), canActivate: [authGuard], },
+  { path: 'dashboard', loadComponent: () => import('@/features/dashboard/pages/dashboard/dashboard').then((m) => m.Dashboard), canMatch: [authGuard], },
   { path: 'auth', children: authRoutes },
   { path: 'profile', children: profileRoutes },
   { path: 'party', children: partyRoutes },

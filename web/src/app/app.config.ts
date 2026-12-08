@@ -9,11 +9,12 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from '@/core/interceptors/auth-interceptor';
 import { NgIconsModule } from '@ng-icons/core';
 import { lucideUser, lucideUserStar } from '@ng-icons/lucide';
+import { errorInterceptor } from '@/core/interceptors/error-interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideAppInitializer(async () => firstValueFrom(inject(AuthService).loadCurrentUser())),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor,errorInterceptor])),
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     provideZard(),

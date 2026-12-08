@@ -5,7 +5,7 @@ import { ZardCardComponent, ZardCardHeaderComponent, ZardCardContentComponent } 
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardSelectImports } from '@/shared/components/select/select.imports'
 import { Router, RouterLink } from '@angular/router';
-import { FormControl, FormGroup, Validators, ɵInternalFormsSharedModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { delayLoading } from '@/shared/utils/events';
 import { ThemesService } from '@/core/services/themes-service';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,7 +17,7 @@ import { getErrors } from '@/shared/utils/form';
 
 @Component({
   selector: 'app-create-form',
-  imports: [ZardInputComponent, ZardFieldImports, ZardCardComponent, ZardCardHeaderComponent, ZardCardContentComponent, ZardButtonComponent, ZardSelectImports, RouterLink, ɵInternalFormsSharedModule, ReactiveFormsModule],
+  imports: [ZardInputComponent, ZardFieldImports, ZardCardComponent, ZardCardHeaderComponent, ZardCardContentComponent, ZardButtonComponent, ZardSelectImports, RouterLink, ReactiveFormsModule],
   templateUrl: './create-form.html',
   styleUrl: './create-form.css',
 })
