@@ -1,8 +1,8 @@
 <main class="mx-auto flex min-h-screen max-w-3xl flex-col items-start justify-center gap-6 p-8">
   <h1 class="text-4xl font-semibold">Codename game</h1>
   <p class="text-muted-foreground">Angular 21 with Zard UI, backed by an AdonisJS REST API.</p>
-  @if (authService.currentUser()) {
-    <app-parties-list class="w-full"></app-parties-list>
+  @if (authService.loggedIn()) {
+    <a z-button routerLink="/dashboard">See my parties</a>
   } @else {
     <div class="flex items-center gap-3">
       <a z-button routerLink="/auth/signup">Signup</a>

@@ -5,7 +5,6 @@ import { PartyService } from './party-service';
 
 export const partyResolver: ResolveFn<Party> = (
   route: ActivatedRouteSnapshot,
-  // state: RouterStateSnapshot
 ) => {
   const partyService = inject(PartyService)
   const partyId = route.paramMap.get('partyId') as string

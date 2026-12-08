@@ -1,6 +1,6 @@
 import { User } from '@/core/models/auth.model';
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, finalize, map, Observable, of, shareReplay, tap } from 'rxjs';
 import { environment } from '@env/environment';
 
@@ -10,6 +10,7 @@ import { environment } from '@env/environment';
 export class AuthService {
   httpClient = inject(HttpClient)
   currentUser = signal<User | undefined>(undefined)
+  loggedIn = computed(() => this.currentUser() !== undefined)
   private refreshRequest?: Observable<User>
 
   /**
