@@ -4,6 +4,7 @@ import { ZardSonnerComponent } from '@/shared/components/sonner/sonner.component
 import { Header } from '@/layout/components/header/header';
 import { Footer } from '@/layout/components/footer/footer';
 import { ZardSpinnerComponent } from './shared/components/spinner';
+
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, ZardSonnerComponent, Header, Footer, ZardSpinnerComponent],

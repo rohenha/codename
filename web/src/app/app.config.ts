@@ -4,9 +4,9 @@ import { firstValueFrom } from 'rxjs';
 
 import { routes } from './app.routes';
 import { provideZard } from '@/shared/core/provider/providezard';
-import { AuthService } from '@/auth/auth-service';
+import { AuthService } from '@/core/services/auth-service';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { authInterceptor } from '@/auth/auth-interceptor';
+import { authInterceptor } from '@/core/interceptors/auth-interceptor';
 import { NgIconsModule } from '@ng-icons/core';
 import { lucideUser, lucideUserStar } from '@ng-icons/lucide';
 

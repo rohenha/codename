@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { AuthService } from '@/auth/auth-service';
+import { AuthService } from '@/core/services/auth-service';
 import { ZardSonnerService } from '@/shared/components/sonner';
 import { ZardAvatarComponent } from '@/shared/components/avatar';
 
