@@ -6,6 +6,7 @@ import type { ManyToMany } from '@adonisjs/lucid/types/relations'
 import { column, computed, manyToMany } from '@adonisjs/lucid/orm'
 import Party from '#models/party'
 import Team from './team.ts'
+import { Colors } from '#enums/colors'
 
 export default class User extends compose(
   UserSchema,
@@ -16,8 +17,11 @@ export default class User extends compose(
 ) {
   static $computed = ['initials']
 
+  // @column()
+  // declare username: string
+
   @column()
-  declare username: string
+  declare color: Colors
 
   @manyToMany(() => Party, {
     pivotTable: 'party_members',
@@ -38,9 +42,18 @@ export default class User extends compose(
   })
   declare teams: ManyToMany<typeof Team>
 
-  // initials() {
-  //   return this.username.slice(0, 2).toUpperCase()
-  // }
+  /**
+   * Return user team from party
+   * Return null if user is not in party team
+   */
+  async teamInParty(partyUuid: string): Promise<Team | null> {
+    return await Team.query()
+      .where('partyUuid', partyUuid)
+      .whereHas('users', (usersQuery) => {
+        usersQuery.where('id', this.id)
+      })
+      .first()
+  }
 
   @computed()
   get initials() {

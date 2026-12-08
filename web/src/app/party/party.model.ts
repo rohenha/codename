@@ -5,9 +5,8 @@ export enum PartySteps {
   JOIN = 'join',
   DRAFT = 'draft',
   TEAMS = 'teams',
-  GUESSERS = 'guessers',
-  SELECT_WORDS = 'select_words',
-  ROUNDS = 'rounds',
+  PLAY = 'play',
+  END = 'end',
 }
 
 export interface Party {
@@ -22,5 +21,13 @@ export interface Party {
   password?: string
   teams?: Team[]
   step: PartySteps
-  round: number
+  roundNumber: number
+  words?: string[]
+  userTurn: boolean
+  wordsSelected?: string[]
+  answers?: Record<string, string[]>
+  wordsToDiscover?: {
+    [teamUuid: string]: string[]
+    exclude: string[]
+  }
 }

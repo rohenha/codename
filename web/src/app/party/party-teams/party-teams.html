@@ -38,7 +38,7 @@
               </div>
             }
           </div>
-          @if (isUserAdmin()) {
+          @if (partyService.isUserAdmin()) {
             <button z-button zSize="lg" (click)="startParty()">Start party</button>
           } @else {
             <p class="text-md flex items-center gap-2">Party will start soon <z-spinner/></p>

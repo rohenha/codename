@@ -8,7 +8,7 @@ export default class TeamTransformer extends BaseTransformer<Team> {
     const preloadedUsers = this.resource.$preloaded.users
 
     return {
-      ...this.pick(this.resource, ['uuid', 'name']),
+      ...this.pick(this.resource, ['uuid', 'name', 'points', 'color', 'leaderId']),
       users:
         preloadedUsers && !Array.isArray(preloadedUsers)
           ? new UserTransformer(preloadedUsers as User).transformLight()

@@ -5,29 +5,55 @@
  */
 
 import { BaseModel, column } from '@adonisjs/lucid/orm'
+import { Answers, WordsToDiscover } from '#types/models'
 import { DateTime } from 'luxon'
 
 export class PartySchema extends BaseModel {
-  static $columns = ['adminId', 'createdAt', 'name', 'password', 'round', 'step', 'themes', 'updatedAt', 'uuid'] as const
+  static $columns = ['adminId', 'answers', 'createdAt', 'name', 'password', 'roundNumber', 'step', 'teamUuid', 'themes', 'updatedAt', 'uuid', 'words', 'wordsSelected', 'wordsToDiscover'] as const
   $columns = PartySchema.$columns
   @column()
   declare adminId: number | null
+  @column({
+    prepare: (value) => JSON.stringify(value),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
+  declare answers: Answers
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column()
-  declare name: string | null
+  declare name: string
   @column({ serializeAs: null })
-  declare password: string | null
+  declare password: string
   @column()
-  declare round: number | null
+  declare roundNumber: number
   @column()
   declare step: string
   @column()
-  declare themes: string | null
+  declare teamUuid: string | null
+  @column({
+    prepare: (value) => JSON.stringify(value),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
+  declare themes: string[]
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column({ isPrimary: true })
   declare uuid: string
+  @column({
+    prepare: (value) => JSON.stringify(value),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
+  declare words: string[]
+  @column({
+    prepare: (value) => JSON.stringify(value),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
+  declare wordsSelected: string[]
+  @column({
+    prepare: (value) => JSON.stringify(value),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
+  declare wordsToDiscover: WordsToDiscover
 }
 
 export class PartyMemberSchema extends BaseModel {
@@ -42,14 +68,20 @@ export class PartyMemberSchema extends BaseModel {
 }
 
 export class TeamSchema extends BaseModel {
-  static $columns = ['createdAt', 'name', 'partyUuid', 'updatedAt', 'uuid'] as const
+  static $columns = ['color', 'createdAt', 'leaderId', 'name', 'partyUuid', 'points', 'updatedAt', 'uuid'] as const
   $columns = TeamSchema.$columns
+  @column()
+  declare color: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column()
+  declare leaderId: number | null
   @column()
   declare name: string
   @column()
   declare partyUuid: string
+  @column()
+  declare points: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column({ isPrimary: true })
@@ -68,8 +100,10 @@ export class TeamMemberSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'password', 'updatedAt', 'username'] as const
+  static $columns = ['color', 'createdAt', 'id', 'password', 'updatedAt', 'username'] as const
   $columns = UserSchema.$columns
+  @column()
+  declare color: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })

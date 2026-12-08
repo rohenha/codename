@@ -5,24 +5,19 @@ import { BaseTransformer } from '@adonisjs/core/transformers'
 import UserTransformer from '#transformers/user_transformer'
 import TeamTransformer from './team_transformer.ts'
 import type Team from '#models/team'
+import encryption from '@adonisjs/core/services/encryption'
 
 export default class PartyTransformer extends BaseTransformer<Party> {
   transformLight() {
     return {
       ...this.pick(this.resource, ['uuid', 'name']),
-      themes: this.resource.themesList?.map((theme: string) => themesMap[theme]),
+      themes: this.resource.themes?.map((theme: string) => themesMap[theme]),
     }
-    // return {
-    //   uuid: party.uuid,
-    //   name: party.name,
-    //   themes: party.themesList?.map((theme: string) => themesMap[theme]),
-    // }
   }
 
-  toObject() {
+  toObject(isLeader: boolean = false, userTurn: boolean = false) {
     const preloadedAdmin = this.resource.$preloaded.admin
     const preloadedTeams = this.resource.$preloaded.teams
-
     return {
       ...this.pick(this.resource, [
         'uuid',
@@ -32,9 +27,14 @@ export default class PartyTransformer extends BaseTransformer<Party> {
         'updatedAt',
         'users',
         'step',
-        'round',
+        'roundNumber',
+        'words',
+        'answers',
+        'wordsSelected',
       ]),
-      themes: this.resource.themesList?.map((theme: string) => themesMap[theme]),
+      wordsToDiscover: isLeader ? this.resource.wordsToDiscover : {},
+      password: '',
+      themes: this.resource.themes?.map((theme: string) => themesMap[theme]),
       admin:
         preloadedAdmin && !Array.isArray(preloadedAdmin)
           ? new UserTransformer(preloadedAdmin as User).transformLight()
@@ -43,6 +43,17 @@ export default class PartyTransformer extends BaseTransformer<Party> {
         preloadedTeams && Array.isArray(preloadedTeams)
           ? (preloadedTeams as Team[]).map((team) => new TeamTransformer(team).toObject())
           : [],
+      userTurn,
     }
+  }
+
+  async toObjectAdmin(isLeader: boolean = false, userTurn: boolean = false) {
+    const data = this.toObject(isLeader, userTurn)
+
+    const decryptedPassword = (await encryption.decrypt(this.resource.password)) as string
+
+    data.password = decryptedPassword
+
+    return data
   }
 }

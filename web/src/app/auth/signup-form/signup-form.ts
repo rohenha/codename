@@ -15,7 +15,6 @@ import { AuthService } from '@/auth/auth-service';
 export const passwordMatchValidator: ValidatorFn = (form: AbstractControl): ValidationErrors | null => {
   const password = form.get('password')?.value
   const passwordConfirmation = form.get('passwordConfirmation')?.value
-
   return password === passwordConfirmation
     ? null
     : { passwordMismatch: 'Passwords are not the same' }
@@ -52,7 +51,6 @@ export class SignUpForm {
   })
 
   onSubmit() {
-      this.errors.set({})
       const delayCancel = delayLoading(() => {
         this.loading.set(true)
         return () => void 0
@@ -67,6 +65,7 @@ export class SignUpForm {
         })
         return
       }
+      this.errors.set({})
       const formData = this.form.getRawValue()
       this.authService.signup(formData).subscribe({
         next: () => {

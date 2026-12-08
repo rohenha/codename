@@ -49,4 +49,5 @@ export const middleware = router.named({
   adminParty: () => import('#middleware/admin_party_middleware'),
   party: () => import('#middleware/party_middleware'),
   userParty: () => import('#middleware/user_party_middleware'),
+  userTeamParty: () => import('#middleware/user_party_team_middleware'),
 })

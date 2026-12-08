@@ -9,7 +9,6 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { delayLoading } from '@/tools/events';
 import { PartyService } from '@/party/party-service';
 import { ZardSonnerService } from '@/shared/components/sonner';
-import { ZardSpinnerComponent } from '@/shared/components/spinner';
 import { getErrors } from '@/tools/form';
 import { Party } from '@/party/party.model';
 import { AuthService } from '@/auth/auth-service';
@@ -17,7 +16,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 // import { firstValueFrom } from 'rxjs';
 @Component({
   selector: 'app-join-form',
-  imports: [ZardSpinnerComponent, ZardInputComponent, ZardFieldImports, ZardCardComponent, ZardCardHeaderComponent, ZardCardContentComponent, ZardButtonComponent, ZardSelectImports, RouterLink, ReactiveFormsModule],
+  imports: [ZardInputComponent, ZardFieldImports, ZardCardComponent, ZardCardHeaderComponent, ZardCardContentComponent, ZardButtonComponent, ZardSelectImports, RouterLink, ReactiveFormsModule],
   templateUrl: './join-user.html',
   styleUrl: './join-user.css',
 })

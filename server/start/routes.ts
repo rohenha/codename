@@ -54,11 +54,16 @@ router
                 router.get('teams', [controllers.Party, 'getTeams'])
                 router.get('users', [controllers.Party, 'getUsers'])
                 router.get('step', [controllers.Party, 'getStep'])
+                router.get('round', [controllers.Party, 'getRound'])
+                router
+                  .post('update-words-selection', [controllers.Party, 'updateWordsSelection'])
+                  .use(middleware.userTeamParty())
                 // Controllers to party admin (for admin user party)
                 router
                   .group(() => {
                     router.post('remove-user', [controllers.Party, 'removeUser'])
                     router.post('init-party', [controllers.Party, 'initParty'])
+                    router.post('start-party', [controllers.Party, 'startParty'])
                     router.post('delete', [controllers.Party, 'delete'])
                   })
                   .use(middleware.adminParty())

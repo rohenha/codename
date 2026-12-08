@@ -6,4 +6,5 @@ export interface Team {
   users: User[]
   createdAt: Date
   updatedAt: Date
+  color: string
 }

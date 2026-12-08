@@ -9,12 +9,13 @@
         <h3 class="text-4xl cols-span-full">Create Account</h3>
       </z-card-header>
       <z-card-content>
+        @let formErrors = errors();
         <form [formGroup]="form" class="grid grid-cols-2 gap-x-2 gap-y-6" (ngSubmit)="onSubmit()">
           <div z-field class="col-span-full">
             <label z-field-label for="username">Username</label>
             <input z-input id="username" type="text" placeholder="John" formControlName="username" />
-            @if (errors()['username']) {
-              @for (error of errors()['username']; track $index) {
+            @if (formErrors['username']) {
+              @for (error of formErrors['username']; track $index) {
                 <p class="text-xs text-red-500">{{ error }}</p>
               }
             }
@@ -22,8 +23,8 @@
           <div z-field class="col-span-full">
             <label z-field-label for="password">Password</label>
             <input z-input id="password" type="password" placeholder="***" formControlName="password" />
-            @if (errors()['password']) {
-              @for (error of errors()['password']; track $index) {
+            @if (formErrors['password']) {
+              @for (error of formErrors['password']; track $index) {
                 <p class="text-xs text-red-500">{{ error }}</p>
               }
             }
@@ -31,8 +32,8 @@
           <div z-field class="col-span-full">
             <label z-field-label for="passwordConfirmation">Confirm password</label>
             <input z-input id="passwordConfirmation" type="password" placeholder="***" formControlName="passwordConfirmation" />
-            @if (errors()['passwordConfirmation']) {
-              @for (error of errors()['passwordConfirmation']; track $index) {
+            @if (formErrors['passwordConfirmation']) {
+              @for (error of formErrors['passwordConfirmation']; track $index) {
                 <p class="text-xs text-red-500">{{ error }}</p>
               }
             }

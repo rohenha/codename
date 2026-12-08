@@ -26,7 +26,7 @@
             }
         </div>
       </div>
-    @if (isUserAdmin()) {
+    @if (partyService.isUserAdmin()) {
       <div class="border rounded-md p-8 bg-primary text-white col-span-3 md:col-span-1 self-start">
           <p class="text-sm mb-6 italic">Share the QR Code to let your friends join you</p>
           <app-qrcode [party]="party"/>

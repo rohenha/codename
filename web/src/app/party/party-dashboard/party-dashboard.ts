@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { PartyService } from '@/party/party-service';
 import { Router, RouterLink } from '@angular/router';
 import { ZardSpinnerComponent } from '@/shared/components/spinner';
@@ -24,12 +24,6 @@ export class PartyDashboard {
   protected readonly sonner = inject(ZardSonnerService);
   deleteState = signal<'default'| 'confirm' | 'loading'>('default')
   deleteId = signal<number | undefined>(undefined);
-
-  isUserAdmin = computed(() => {
-    const user = this.authService.currentUser();
-    const party = this.partyService.party();
-    return Boolean(party && user && user.id === party.adminId);
-  });
 
   afterDeleteUser() {
     this.deleteId.set(undefined)

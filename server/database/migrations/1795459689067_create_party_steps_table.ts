@@ -1,3 +1,4 @@
+import { PartySteps } from '#enums/party_steps'
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
 export default class extends BaseSchema {
@@ -5,18 +6,15 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.alterTable(this.tableName, (table) => {
-      table
-        .enum('step', ['draft', 'teams', 'guessers', 'select_words', 'rounds'])
-        .defaultTo('draft')
-        .notNullable()
-      table.integer('round').defaultTo(1)
+      table.enum('step', Object.values(PartySteps)).defaultTo('draft').notNullable()
+      table.integer('round_number').defaultTo(1).notNullable()
     })
   }
 
   async down() {
     this.schema.alterTable(this.tableName, (table) => {
       table.dropColumn('step')
-      table.dropColumn('round')
+      table.dropColumn('round_number')
     })
   }
 }

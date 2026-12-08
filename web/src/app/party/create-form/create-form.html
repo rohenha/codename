@@ -4,10 +4,16 @@
       <h3 class="text-4xl cols-span-full">Create a party</h3>
     </z-card-header>
     <z-card-content>
+      @let formErrors = errors();
       <form [formGroup]="form" class="grid grid-cols-2 gap-x-2 gap-y-6" (ngSubmit)="onSubmit()">
         <div z-field class="col-span-full">
           <label z-field-label for="name">Party name</label>
           <input z-input id="name" type="text" placeholder="Friends party" formControlName="name" />
+          @if (formErrors['name']) {
+            @for (error of formErrors['name']; track $index) {
+              <p class="text-xs text-red-500">{{ error }}</p>
+            }
+          }
         </div>
         <div z-field class="col-span-full">
           <label z-field-label for="themes">Themes</label>
@@ -16,6 +22,11 @@
               <z-select-item [zValue]="option.id">{{ option.label }}</z-select-item>
             }
           </z-select>
+          @if (formErrors['themes']) {
+            @for (error of formErrors['themes']; track $index) {
+              <p class="text-xs text-red-500">{{ error }}</p>
+            }
+          }
         </div>
         <a z-button class="justify-self-start" zSize="lg" zType="outline" routerLink="/">Back</a>
         <button z-button
