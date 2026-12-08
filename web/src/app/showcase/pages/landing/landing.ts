@@ -2,7 +2,7 @@ import { AuthService } from '@/auth/auth-service';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router'
-import { PartiesList } from '@/profile/parties-list/parties-list';
+import { PartiesList } from '@/profile/components/parties-list/parties-list';
 
 @Component({
   selector: 'app-landing',

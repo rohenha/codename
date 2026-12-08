@@ -1,8 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { ZardSonnerComponent } from '@/shared/components/sonner/sonner.component';
-import { Header } from './nav/header/header';
-import { Footer } from './nav/footer/footer';
+import { Header } from '@/layout/components/header/header';
+import { Footer } from '@/layout/components/footer/footer';
 import { ZardSpinnerComponent } from './shared/components/spinner';
 @Component({
   selector: 'app-root',

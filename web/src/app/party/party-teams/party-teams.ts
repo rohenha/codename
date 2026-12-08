@@ -6,7 +6,7 @@ import { ZardSonnerService } from '@/shared/components/sonner';
 import { ZardSpinnerComponent } from '@/shared/components/spinner';
 import { ZardItemComponent, ZardItemMediaComponent, ZardItemContentComponent, ZardItemTitleComponent } from '@/shared/components/item';
 import { NgIcon } from '@ng-icons/core';
-import { LoginBadge } from '@/profile/login-badge/login-badge';
+import { LoginBadge } from '@/profile/components/login-badge/login-badge';
 import { AuthService } from '@/auth/auth-service';
 import { ZardButtonComponent } from '@/shared/components/button';
 

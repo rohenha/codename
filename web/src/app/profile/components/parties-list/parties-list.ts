@@ -1,10 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Party } from '@/party/party.model';
-import { ProfileService } from '../profile-service';
+import { ProfileService } from '@/profile/profile-service';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { PartyCardSkeleton } from '../party-card-skeleton/party-card-skeleton';
-import { PartyCard } from '../party-card/party-card';
+import { PartyCardSkeleton } from '@/profile/components/party-card-skeleton/party-card-skeleton';
+import { PartyCard } from '@/profile/components/party-card/party-card';
 
 @Component({
   selector: 'app-parties-list',

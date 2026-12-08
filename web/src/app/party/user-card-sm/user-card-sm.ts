@@ -11,7 +11,7 @@ import { AuthService } from '@/auth/auth-service';
 import { User } from '@/auth/auth.model';
 import { PartyService } from '../party-service';
 import { delayLoading } from '@/tools/events';
-import { LoginBadge } from '@/profile/login-badge/login-badge';
+import { LoginBadge } from '@/profile/components/login-badge/login-badge';
 
 @Component({
   selector: 'app-user-card-sm',
