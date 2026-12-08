@@ -1,11 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { PartyService } from '@/features/party/party-service';
-import { Card } from '@/features/party/components/card/card';
+import { WordCard } from '@/features/party/components/word-card/word-card';
 import { ZardBadgeComponent } from '@/shared/components/badge';
 
 @Component({
   selector: 'app-party-round',
-  imports: [Card, ZardBadgeComponent],
+  imports: [WordCard, ZardBadgeComponent],
   templateUrl: './party-round.html',
   styleUrl: './party-round.css',
 })

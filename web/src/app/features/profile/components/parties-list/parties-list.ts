@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { Party } from '@/features/party/party.model';
 import { ProfileService } from '@/features/profile/profile-service';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { PartyCardSkeleton } from '@/features/profile/components/party-card-skeleton/party-card-skeleton';
-import { PartyCard } from '@/features/profile/components/party-card/party-card';
+import { PartyCardSkeleton } from '@/features/party/components/party-card-skeleton/party-card-skeleton';
+import { PartyCard } from '@/features/party/components/party-card/party-card';
 
 @Component({
   selector: 'app-parties-list',

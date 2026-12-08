@@ -5,7 +5,7 @@ import { ZardSpinnerComponent } from '@/shared/components/spinner';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardSonnerService } from '@/shared/components/sonner';
 import { AuthService } from '@/core/services/auth-service';
-import { UserCardSm } from '@/features/party/components/user-card-sm/user-card-sm';
+import { UserCardSm } from '@/features/profile/components/user-card-sm/user-card-sm';
 import { SseService } from '@/features/party/sse-service';
 import { Qrcode } from '@/features/party/components/qrcode/qrcode';
 import { delayLoading } from '@/shared/utils/events';

@@ -3,12 +3,12 @@ import { PartyService } from '@/features/party/party-service';
 import { NgClass } from '@angular/common';
 
 @Component({
-  selector: 'app-party-card',
+  selector: 'app-party-word-card',
   imports: [NgClass],
-  templateUrl: './card.html',
-  styleUrl: './card.css',
+  templateUrl: './word-card.html',
+  styleUrl: './word-card.css',
 })
-export class Card {
+export class WordCard {
   word = input.required<string>()
   partyService = inject(PartyService)
   selected = computed(() => {
