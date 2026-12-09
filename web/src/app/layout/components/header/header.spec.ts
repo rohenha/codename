@@ -19,14 +19,14 @@ describe('Header', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(Header);
-    await fixture.whenStable();
   });
 
   it('should create', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('Show guest nav when not connected', () => {
+  it('Show guest nav when not connected', async () => {
+    await fixture.whenStable();
     const el = fixture.nativeElement;
     expect(el.querySelector('a[routerLink="/auth/login"]')).toBeTruthy();
     // expect(el.querySelector('a[routerLink="/auth/signup"]')).toBeTruthy();
@@ -34,6 +34,7 @@ describe('Header', () => {
   });
 
   it('Show auth nav when connected', async () => {
+    await fixture.whenStable();
     const el = fixture.nativeElement;
     authService.currentUser.set({
       initials: 'RO',
