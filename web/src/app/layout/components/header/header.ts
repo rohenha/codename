@@ -12,13 +12,4 @@ import { ZardAvatarComponent } from '@/shared/components/avatar';
 })
 export class Header {
   authService = inject(AuthService)
-
-  // logout() {
-  //   this.authService.logout().subscribe({
-  //     next: () => {
-  //       this.sonner.success('Logout success')
-  //       this.router.navigateByUrl('/')
-  //     }
-  //   })
-  // }
 }
